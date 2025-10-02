@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "ConsoleTest": {
+      "commandName": "Project",
+      "commandLineArgs": "report-30-11-2023.csv"
+    }
+  }
+}
