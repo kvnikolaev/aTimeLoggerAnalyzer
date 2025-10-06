@@ -23,23 +23,37 @@ namespace ConsoleTest.Validation.ValidationCheckers
             this._dataModel = dataModel;
         }
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        {
+            recoverWarninFunc = CalculateTotalPercent;
+            validationText = null;
+            if (validationObject is not StatisticsTotalVO || validationObject.DataSegment != this.DataSegment)
+                throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
+
+            var total = validationObject as StatisticsTotalVO;
+            if (_dataModel.TotalCalculatedPercent != total!.Percent)
+            {
+                return false;
+            }
+            if (_dataModel.TotalCalculatedPercent != 100)
+            {
+                validationText = "Сумарный процент в статистике не равен 100%";
+                return false;
+            }
+            
+            return true;
+        }
+
+        public bool CalculateTotalPercent(IValidationObject validationObject)
         {
             if (validationObject is not StatisticsTotalVO || validationObject.DataSegment != this.DataSegment)
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var total = validationObject as StatisticsTotalVO;
-            if (_dataModel.TotalCalculatedPercent != total.Percent)
-            {
-                total.ValidationResults.Add(new ValidationResult(Id, Level, ValidationText));
+            if (_dataModel.StatisticsPercentComplete == null || !_dataModel.StatisticsPercentComplete.Value)
                 return false;
-            }
-            if (_dataModel.TotalCalculatedPercent != 100)
-            {
-                total.ValidationResults.Add(new ValidationResult(Id, Level, "Сумарный процент в статистике не равен 100%"));
-                return false;
-            }
 
+            total!.Percent = _dataModel.TotalCalculatedPercent;
             return true;
         }
     }

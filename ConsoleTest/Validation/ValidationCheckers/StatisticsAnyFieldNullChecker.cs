@@ -18,8 +18,10 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => "Отсутствует поле";
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
         {
+            recoverWarninFunc = null;
+            validationText = null;
             var nullFieldsIndices = validationObject.GetDataFieldProperties()
                 .Where(x => x.GetValue(validationObject) == null)
                 .Select(x => (x.GetCustomAttributes(typeof(DataFieldAttribute), false)[0] as DataFieldAttribute)?.Index)
@@ -27,13 +29,12 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
             if (nullFieldsIndices != null && nullFieldsIndices.Length != 0)
             {
-                var text = string.Format("{0} {1}", ValidationText, nullFieldsIndices[0] + 1);
+                validationText = string.Format("{0} {1}", ValidationText, nullFieldsIndices[0] + 1);
                 foreach(int index in nullFieldsIndices.AsSpan(1..))
                 {
-                    text += " и " + (index + 1);
+                    validationText += " и " + (index + 1);
                 }
 
-                validationObject.ValidationResults.Add(new ValidationResult(Id, Level, text));
                 return false;
             }
             return true;

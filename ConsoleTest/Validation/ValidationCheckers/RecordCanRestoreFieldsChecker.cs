@@ -17,8 +17,10 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => "Указанных данных не хватает, чтобы восстановить время активности";
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
         {
+            recoverWarninFunc = null;
+            validationText = null;
             var canRestoreIfOnlyOneCheckerFailed = new[]
             {
                 RecordDurationChecker.StaticId,
@@ -26,12 +28,8 @@ namespace ConsoleTest.Validation.ValidationCheckers
                 RecordEndChecker.StaticId,
             };
 
-            if (validationObject.ValidationResults.Count(x => canRestoreIfOnlyOneCheckerFailed.Contains(x.CheckerId)) > 1)
-            {
-                validationObject.ValidationResults.Add(new ValidationResult(Id, Level, ValidationText));
-                return false;
-            }
-            return true;
+            var checkFailCount = validationObject.ValidationResults.Count(x => canRestoreIfOnlyOneCheckerFailed.Contains(x.CheckerId));
+            return !(checkFailCount > 1);
         }
     }
 }

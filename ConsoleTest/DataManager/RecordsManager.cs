@@ -34,7 +34,7 @@ namespace ConsoleTest.DataManager
 
                 _dataModel.AddAndValidate(validationObject);
             }
-
+            _dataModel.CalculateTotal();
         }
 
 

@@ -16,7 +16,10 @@ namespace ConsoleTest.DataModel
         private List<IValidationObject> _records;
         public List<IValidationObject> Records => _records;
 
-        public TimeSpan TotaCalculatedlDuration { get; private set; }
+        public bool? StatisticsDurationComplete { get; private set; } //!! возможно не nullable
+        public TimeSpan TotalCalculatedDuration { get; private set; }
+
+        public bool? StatisticsPercentComplete { get; private set; }
         public double TotalCalculatedPercent { get; private set; }
 
         public List<ValidationChecker> ValidationRules { private set; get; }
@@ -54,11 +57,12 @@ namespace ConsoleTest.DataModel
 
         public void AddAndValidate(IValidationObject validationObject)
         {
-            if (validationObject is StatisticsRecordVO statistics)
-            {
-                if (statistics.Duration != null) TotaCalculatedlDuration += statistics.Duration.Value;
-                if (statistics.Percent != null) TotalCalculatedPercent += statistics.Percent.Value;
-            }
+            // перенес в CalculateTotal()
+            //if (validationObject is StatisticsRecordVO statistics)
+            //{
+            //    if (statistics.Duration != null) TotalCalculatedDuration += statistics.Duration.Value;
+            //    if (statistics.Percent != null) TotalCalculatedPercent += statistics.Percent.Value;
+            //}
 
             CheckRules(validationObject);
             _records.Add(validationObject);
@@ -70,6 +74,32 @@ namespace ConsoleTest.DataModel
             {
                 rule.UpdateValidationState(validationObject);
             }
+        }
+
+        //!! тесты: нет полей статистики, сумма продолжительностей
+        public void CalculateTotal()
+        {
+            StatisticsDurationComplete = null;
+            StatisticsPercentComplete = null;
+            TotalCalculatedDuration = new TimeSpan();
+            TotalCalculatedPercent = 0;
+            
+            var statistics = _records.Where(r => r.DataSegment == DataSegment.StatisticsRecords);
+            foreach (var record in statistics)
+            {
+                var stat = record as StatisticsRecordVO;
+                if (stat.Duration == null)
+                    StatisticsDurationComplete = false;
+                else
+                    TotalCalculatedDuration += stat.Duration.Value;
+                if (stat.Percent == null)
+                    StatisticsPercentComplete = false;
+                else
+                    TotalCalculatedPercent += stat.Percent.Value;
+            }
+            if (StatisticsDurationComplete != false) StatisticsDurationComplete = true;
+            if (StatisticsPercentComplete != false) StatisticsPercentComplete = true;
+
         }
 
     }

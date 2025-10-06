@@ -17,17 +17,13 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => "Пустая запись";
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
         {
+            recoverWarninFunc = null;
+            validationText = null;
             var anyNotNull = validationObject.GetDataFieldProperties()
                 .Any(x => x.GetValue(validationObject) != null);
-
-            if (!anyNotNull)
-            {
-                validationObject.ValidationResults.Add(new ValidationResult(this.Id, this.Level, this.ValidationText));
-                return false;
-            }
-            return true;
+            return anyNotNull;
         }
     }
 }

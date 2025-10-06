@@ -23,17 +23,27 @@ namespace ConsoleTest.Validation.ValidationCheckers
             _dataModel = dataModel;
         }
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        {
+            recoverWarninFunc = CalculateTotalDuration;
+            validationText = null;
+            if (validationObject is not StatisticsTotalVO || validationObject.DataSegment != this.DataSegment)
+                throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
+
+            var total = validationObject as StatisticsTotalVO;
+            return _dataModel.TotalCalculatedDuration == total!.Duration;
+        }
+
+        public bool CalculateTotalDuration(IValidationObject validationObject)
         {
             if (validationObject is not StatisticsTotalVO || validationObject.DataSegment != this.DataSegment)
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var total = validationObject as StatisticsTotalVO;
-            if (_dataModel.TotaCalculatedlDuration != total.Duration)
-            {
-                total.ValidationResults.Add(new ValidationResult(Id, Level, ValidationText));
+            if (_dataModel.StatisticsDurationComplete == null || !_dataModel.StatisticsDurationComplete.Value) 
                 return false;
-            }
+
+            total!.Duration = _dataModel.TotalCalculatedDuration;
             return true;
         }
     }

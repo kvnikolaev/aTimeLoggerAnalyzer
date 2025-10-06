@@ -13,16 +13,14 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public abstract int FieldIndex { get; }
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
         {
+            recoverWarninFunc = FieldIndex > 0 && FieldIndex < 4 ? RecoverTimeFields : null;
+            validationText = null;
             var isNotNull = validationObject.GetDataFieldProperties()
                 .Any(x => (x.GetCustomAttributes(typeof(DataFieldAttribute), false)[0] as DataFieldAttribute)!.Index == FieldIndex 
                 && x.GetValue(validationObject) != null);
-   
-            if (!isNotNull)
-            {
-                validationObject.ValidationResults.Add(new ValidationResult(Id, Level, ValidationText, Level == ValidationErrorLevel.Warning ? RecoverTimeFields : null));
-            }
+
             return isNotNull;
         }
 

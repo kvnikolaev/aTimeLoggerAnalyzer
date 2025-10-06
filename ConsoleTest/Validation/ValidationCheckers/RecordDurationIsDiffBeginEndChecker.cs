@@ -17,22 +17,19 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => "Продолжительность не соответсвует разнице конца и начала";
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
         {
+            recoverWarninFunc = null;
+            validationText = null;
             if (validationObject is not RecordVO || validationObject.DataSegment != this.DataSegment) 
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var record = validationObject as RecordVO;
             if (record!.End is null || record.Begin is null) 
-                return true; // покрываетися другими чекерами
+                return true; //!! покрываетися другими чекерами
 
             var span = record!.End - record.Begin;
-            if (!record.Duration.Equals(span)) 
-            {
-                record.ValidationResults.Add(new ValidationResult(Id, Level, ValidationText));
-                return false;
-            }
-            return true;
+            return record.Duration.Equals(span);
         }
     }
 }

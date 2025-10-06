@@ -17,17 +17,19 @@ namespace ConsoleTest.Validation.ValidationCheckers
         public abstract string ValidationText { get; }
 
         
-        public void _UpdateValidationState(IValidationObject validationObject)
+        public void UpdateValidationState(IValidationObject validationObject)
         {
             var checkerResult = validationObject.ValidationResults.FirstOrDefault(x => x.CheckerId == this.Id);
             if (checkerResult != null)
             {
                 validationObject.ValidationResults.Remove(checkerResult);
             }
-            //!! вызов проверки и добавление результата
+            if (!IsValidData(validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText))
+                validationObject.ValidationResults.Add(new ValidationResult(this.Id, this.Level, validationText ?? this.ValidationText, recoverWarninFunc));
+
         }
 
-        public abstract bool UpdateValidationState(IValidationObject validationObject);
+        protected abstract bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText);
 
         public override bool Equals(object? obj)
         {

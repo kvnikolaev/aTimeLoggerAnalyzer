@@ -21,18 +21,15 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => string.Format("Число полей не {0}.", aTimeLoggerDataModel.RecoredHeaderFieldsCount);
 
-        public override bool UpdateValidationState(IValidationObject validationObject)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
         {
+            recoverWarninFunc = null;
+            validationText = null;
             var count = validationObject.GetDataFieldProperties()
                 .Where(x => x.GetValue(validationObject) != null)
                 .Count();
 
-            if (count != aTimeLoggerDataModel.RecoredHeaderFieldsCount)
-            {
-                validationObject.ValidationResults.Add(new ValidationResult(this.Id, this.Level, this.ValidationText));
-                return false;
-            }
-            return true;
+            return count == aTimeLoggerDataModel.RecoredHeaderFieldsCount;
         }
     }
 
