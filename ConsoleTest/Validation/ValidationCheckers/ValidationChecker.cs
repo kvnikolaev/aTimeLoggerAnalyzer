@@ -24,12 +24,12 @@ namespace ConsoleTest.Validation.ValidationCheckers
             {
                 validationObject.ValidationResults.Remove(checkerResult);
             }
-            if (!IsValidData(validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText))
+            if (!IsValidData(validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText))
                 validationObject.ValidationResults.Add(new ValidationResult(this.Id, this.Level, validationText ?? this.ValidationText, recoverWarninFunc));
 
         }
 
-        protected abstract bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText);
+        protected abstract bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText);
 
         public override bool Equals(object? obj)
         {

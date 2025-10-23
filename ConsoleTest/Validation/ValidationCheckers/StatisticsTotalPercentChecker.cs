@@ -23,7 +23,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
             this._dataModel = dataModel;
         }
 
-        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText)
         {
             recoverWarninFunc = CalculateTotalPercent;
             validationText = null;
@@ -31,6 +31,8 @@ namespace ConsoleTest.Validation.ValidationCheckers
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var total = validationObject as StatisticsTotalVO;
+            if (_dataModel.StatisticsPercentComplete == null)
+                _dataModel.CalculateTotal();
             if (_dataModel.TotalCalculatedPercent != total!.Percent)
             {
                 return false;
@@ -44,17 +46,18 @@ namespace ConsoleTest.Validation.ValidationCheckers
             return true;
         }
 
-        public bool CalculateTotalPercent(IValidationObject validationObject)
+        public IValidationObject CalculateTotalPercent(IValidationObject validationObject)
         {
             if (validationObject is not StatisticsTotalVO || validationObject.DataSegment != this.DataSegment)
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var total = validationObject as StatisticsTotalVO;
             if (_dataModel.StatisticsPercentComplete == null || !_dataModel.StatisticsPercentComplete.Value)
-                return false;
+                throw new Exception("Не удалось пересчитать статистику");
 
-            total!.Percent = _dataModel.TotalCalculatedPercent;
-            return true;
+            var newTotal = (StatisticsTotalVO)total.ShallowCopy();
+            newTotal!.Percent = _dataModel.TotalCalculatedPercent;
+            return newTotal;
         }
     }
 }

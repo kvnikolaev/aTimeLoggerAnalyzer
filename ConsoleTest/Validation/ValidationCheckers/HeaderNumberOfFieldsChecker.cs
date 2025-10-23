@@ -21,7 +21,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => string.Format("Число полей не {0}.", aTimeLoggerDataModel.RecoredHeaderFieldsCount);
 
-        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText)
         {
             recoverWarninFunc = null;
             validationText = null;

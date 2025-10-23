@@ -45,7 +45,7 @@ namespace ConsoleTest.Validation
                 result.End = end;
             
             result.Comment = fields[4];
-            
+            result.OriginFields = fields;
             return result;
         }
 

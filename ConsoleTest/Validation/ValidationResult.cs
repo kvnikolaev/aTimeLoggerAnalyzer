@@ -16,9 +16,9 @@ namespace ConsoleTest.Validation
 
         public bool HaveFixFunc => FixWarningFunc != null;
 
-        public Func<IValidationObject, bool>? FixWarningFunc { get; private set; }
+        public Func<IValidationObject, IValidationObject>? FixWarningFunc { get; private set; }
 
-        public ValidationResult(Guid checkerId, ValidationErrorLevel level, string text, Func<IValidationObject, bool>? fixWarning = null)
+        public ValidationResult(Guid checkerId, ValidationErrorLevel level, string text, Func<IValidationObject, IValidationObject>? fixWarning = null)
         {
             this.CheckerId = checkerId;
             this.ErrorLevel = level;
@@ -30,13 +30,6 @@ namespace ConsoleTest.Validation
         {
             return new ValidationResult(checker.Id, checker.Level, checker.ValidationText);
         }
-
-        //public bool TryRecoverWarning()
-        //{
-        //    if (!CanFixWarning) return false;
-
-
-        //}
 
         public bool Equals(ValidationResult? other)
         {

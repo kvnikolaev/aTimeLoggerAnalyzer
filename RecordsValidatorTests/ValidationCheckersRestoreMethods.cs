@@ -13,14 +13,16 @@ namespace RecordsValidatorTests
         static IEnumerable<IValidationObject> RecordRecoverFieldsCases()
         {
             // на каждый отсут. параметр
-            yield return new RecordVO { Type = "SomeType", Duration = TimeSpan.FromMinutes(6), Begin = DateTime.Parse("2020-02-02 19:12:51"), End = null };
-            yield return new RecordVO { Type = "SomeType", Duration = TimeSpan.FromMinutes(6), Begin = null, End = DateTime.Parse("2020-02-02 19:19:07") };
+            yield return new RecordVO { Type = "SomeType", Duration = TimeSpan.Parse("00:06:16"), Begin = DateTime.Parse("2020-02-02 19:12:51"), End = null };
+            yield return new RecordVO { Type = "SomeType", Duration = TimeSpan.Parse("00:06:16"), Begin = null, End = DateTime.Parse("2020-02-02 19:19:07") };
             yield return new RecordVO { Type = "SomeType", Duration = null, Begin = DateTime.Parse("2020-02-02 19:12:51"), End = DateTime.Parse("2020-02-02 19:19:07") };
         }
 
         [TestCaseSource(nameof(RecordRecoverFieldsCases))]
         public void RecordRecoverTimeFields_Recover(IValidationObject record)
         {
+            var expected = new RecordVO { Type = "SomeType", Duration = TimeSpan.Parse("00:06:16"), Begin = DateTime.Parse("2020-02-02 19:12:51"), End = DateTime.Parse("2020-02-02 19:19:07") };
+
             ValidationChecker[] fieldsCheckers = new ValidationChecker[]
             {
                 new RecordTypeChecker(),
@@ -37,14 +39,14 @@ namespace RecordsValidatorTests
             {
                 if (validationResult.HaveFixFunc)
                 {
-                    var result = validationResult.FixWarningFunc!.Invoke(record);
-                    result.Should().BeTrue();
+                    record = validationResult.FixWarningFunc!.Invoke(record);
                 }
             }
 
             foreach (var checker in fieldsCheckers)
                 checker.UpdateValidationState(record);
             record.ValidationResults.Should().BeEmpty();
+            record.Equals(expected).Should().BeTrue();
         }
 
         static IEnumerable<IValidationObject> RecordNotRecoverFieldsCases()

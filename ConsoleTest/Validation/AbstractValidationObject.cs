@@ -10,11 +10,22 @@ namespace ConsoleTest.Validation
     internal abstract class ValidationObject<T> : IValidationObject, IEquatable<T>
         where T : ValidationObject<T>
     {
+        public int Index { get; set; }
+
         public abstract DataSegment DataSegment { get; }
 
         protected HashSet<ValidationResult> _validationResult = new HashSet<ValidationResult>();
         public ICollection<ValidationResult> ValidationResults => _validationResult;
 
+        public string[]? OriginFields { get; protected set; }
+
+        public IValidationObject ShallowCopy()
+        {
+            IValidationObject copy = (IValidationObject)this.MemberwiseClone();
+            return copy;
+        }
+
+        #region Equals
         /// <summary>
         /// Compare base abstract class fields
         /// </summary>
@@ -43,6 +54,7 @@ namespace ConsoleTest.Validation
             }
             return true;
         }
+        #endregion
 
         public IEnumerable<System.Reflection.PropertyInfo> GetDataFieldProperties() //!! лучше вынести отдельно
         {

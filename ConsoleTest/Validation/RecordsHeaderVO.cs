@@ -41,6 +41,7 @@ namespace ConsoleTest.Validation
                 orderedProps[i].SetValue(result, fields[i]);
             }
 
+            result.OriginFields = fields;
             return result;
         }
 

@@ -17,7 +17,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public override string ValidationText => "Пустая запись";
 
-        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText)
         {
             recoverWarninFunc = null;
             validationText = null;

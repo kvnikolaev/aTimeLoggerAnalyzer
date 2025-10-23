@@ -23,7 +23,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
             _dataModel = dataModel;
         }
 
-        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText)
         {
             recoverWarninFunc = CalculateTotalDuration;
             validationText = null;
@@ -31,20 +31,23 @@ namespace ConsoleTest.Validation.ValidationCheckers
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var total = validationObject as StatisticsTotalVO;
+            if (_dataModel.StatisticsDurationComplete == null)
+                _dataModel.CalculateTotal();
             return _dataModel.TotalCalculatedDuration == total!.Duration;
         }
 
-        public bool CalculateTotalDuration(IValidationObject validationObject)
+        public IValidationObject CalculateTotalDuration(IValidationObject validationObject)
         {
             if (validationObject is not StatisticsTotalVO || validationObject.DataSegment != this.DataSegment)
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var total = validationObject as StatisticsTotalVO;
-            if (_dataModel.StatisticsDurationComplete == null || !_dataModel.StatisticsDurationComplete.Value) 
-                return false;
+            if (_dataModel.StatisticsDurationComplete == null || !_dataModel.StatisticsDurationComplete.Value)
+                throw new Exception("Не удалось пересчитать статистику");
 
-            total!.Duration = _dataModel.TotalCalculatedDuration;
-            return true;
+            var newTotal = (StatisticsTotalVO)total!.ShallowCopy();
+            newTotal.Duration = _dataModel.TotalCalculatedDuration;
+            return newTotal;
         }
     }
 }

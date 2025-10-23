@@ -16,7 +16,7 @@ namespace ConsoleTest.DataModel
         private List<IValidationObject> _records;
         public List<IValidationObject> Records => _records;
 
-        public bool? StatisticsDurationComplete { get; private set; } //!! возможно не nullable
+        public bool? StatisticsDurationComplete { get; private set; }
         public TimeSpan TotalCalculatedDuration { get; private set; }
 
         public bool? StatisticsPercentComplete { get; private set; }
@@ -68,6 +68,13 @@ namespace ConsoleTest.DataModel
             _records.Add(validationObject);
         }
 
+        public void EditAndValidate(int index, IValidationObject newRecord)
+        {
+            newRecord.Index = index;
+            CheckRules(newRecord);
+            _records[index] = newRecord;
+        }
+
         private void CheckRules(IValidationObject validationObject)
         {
             foreach (var rule in ValidationRules.Where(r => r.DataSegment == validationObject.DataSegment))
@@ -77,6 +84,7 @@ namespace ConsoleTest.DataModel
         }
 
         //!! тесты: нет полей статистики, сумма продолжительностей
+        // вызывается только в чекерах
         public void CalculateTotal()
         {
             StatisticsDurationComplete = null;
@@ -88,7 +96,7 @@ namespace ConsoleTest.DataModel
             foreach (var record in statistics)
             {
                 var stat = record as StatisticsRecordVO;
-                if (stat.Duration == null)
+                if (stat!.Duration == null)
                     StatisticsDurationComplete = false;
                 else
                     TotalCalculatedDuration += stat.Duration.Value;

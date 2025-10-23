@@ -33,7 +33,7 @@ namespace ConsoleTest.Validation
                 if (i >= fields.Length) return result;
                 orderedProps[i].SetValue(result, fields[i]);
             }
-
+            result.OriginFields = fields;
             return result;
         }
 

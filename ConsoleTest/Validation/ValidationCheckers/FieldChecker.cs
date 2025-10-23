@@ -13,7 +13,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
         public abstract int FieldIndex { get; }
 
-        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, bool>? recoverWarninFunc, out string? validationText)
+        protected override bool IsValidData(IValidationObject validationObject, out Func<IValidationObject, IValidationObject>? recoverWarninFunc, out string? validationText)
         {
             recoverWarninFunc = FieldIndex > 0 && FieldIndex < 4 ? RecoverTimeFields : null;
             validationText = null;
@@ -24,12 +24,13 @@ namespace ConsoleTest.Validation.ValidationCheckers
             return isNotNull;
         }
 
-        public bool RecoverTimeFields(IValidationObject validationObject)
+        public IValidationObject RecoverTimeFields(IValidationObject validationObject)
         {
             if (validationObject is not RecordVO || validationObject.DataSegment != this.DataSegment)
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var record = validationObject as RecordVO;
+            RecordVO newRecord = (RecordVO)record!.ShallowCopy();
 
             var t = (record!.Duration == null, record.Begin == null, record.End == null);
             switch (t)
@@ -37,14 +38,14 @@ namespace ConsoleTest.Validation.ValidationCheckers
                 case (true, false, false):
                     if (record.Begin > record.End)
                         throw new ArgumentException("Начало позже конца");
-                    record.Duration = record.End - record.Begin;
-                    return true;
+                    newRecord.Duration = record.End - record.Begin;
+                    return newRecord;
                 case (false, true, false):
-                    record.Begin = record.End - record.Duration;
-                    return true;
+                    newRecord.Begin = record.End - record.Duration;
+                    return newRecord;
                 case (false, false, true):
-                    record.End = record.Begin + record.Duration;
-                    return true;
+                    newRecord.End = record.Begin + record.Duration;
+                    return newRecord;
                 default:
                     throw new ArgumentException("Недостаточно данных для восстановления промежутка времени");
             }

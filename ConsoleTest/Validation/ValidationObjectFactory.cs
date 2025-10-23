@@ -8,9 +8,9 @@ namespace ConsoleTest.Validation
 {
     internal class ValidationObjectFactory
     {
-        private Dictionary<ParsingStateEnum, Func<string[]?, IValidationObject>> _parsingHandlers;
+        private Dictionary<DataSegment, Func<string[]?, IValidationObject>> _parsingHandlers;
 
-        public ParsingStateEnum ParsingState { get; private set; } = ParsingStateEnum.None;
+        public DataSegment? ParsingState { get; private set; } = null;
 
         public bool HasHeader { get; set; } = true;
         public int RecordsReaded { get; set; } = 0;
@@ -22,28 +22,30 @@ namespace ConsoleTest.Validation
 
         private void InitializeParsingHandlers()
         {
-            _parsingHandlers = new Dictionary<ParsingStateEnum, Func<string[]?, IValidationObject>>
+            _parsingHandlers = new Dictionary<DataSegment, Func<string[]?, IValidationObject>>
             {
-                { ParsingStateEnum.RecordsHeader, RecordsHeaderVO.Parse },
-                { ParsingStateEnum.Records, RecordVO.Parse },
-                { ParsingStateEnum.StatisticsHeader, StatisticsHeaderVO.Parse },
-                { ParsingStateEnum.StatisticsRecords, StatisticsRecordVO.Parse },
-                { ParsingStateEnum.StatisticsTotal, StatisticsTotalVO.Parse }
+                { DataSegment.RecordsHeader, RecordsHeaderVO.Parse },
+                { DataSegment.Records, RecordVO.Parse },
+                { DataSegment.StatisticsHeader, StatisticsHeaderVO.Parse },
+                { DataSegment.StatisticsRecords, StatisticsRecordVO.Parse },
+                { DataSegment.StatisticsTotal, StatisticsTotalVO.Parse }
             };
         }
 
         public IValidationObject Parse(string[]? fields)
         {
-            return this.Parse(fields, this.ParsingState);
+            if (ParsingState == null) throw new InvalidOperationException("Parsing state not updated.");
+
+            RecordsReaded++;
+            return this.Parse(fields, this.ParsingState.Value);
         }
 
-        public IValidationObject Parse(string[]? fields, ParsingStateEnum state)
+        public IValidationObject Parse(string[]? fields, DataSegment dataSegment)
         {
-            if (!_parsingHandlers.Keys.Contains(ParsingState))
+            if (!_parsingHandlers.Keys.Contains(dataSegment))
                 throw new KeyNotFoundException("Handler not found for current parsing state.");
 
-            var parsed = _parsingHandlers[ParsingState](fields);
-            if (parsed != null) RecordsReaded++;
+            var parsed = _parsingHandlers[dataSegment](fields);
             return parsed;
         }
 
@@ -52,75 +54,63 @@ namespace ConsoleTest.Validation
         {
             switch (ParsingState)
             {
-                case ParsingStateEnum.None:
+                case null:
                     FromNoneToRecordsHeader(fields);
                     break;
-                case ParsingStateEnum.RecordsHeader:
+                case DataSegment.RecordsHeader:
                     FromRecordsHeaderToRecords(fields);
                     break;
-                case ParsingStateEnum.Records:
+                case DataSegment.Records:
                     FromRecordsToStatisticsHeader(fields);
                     break;
-                case ParsingStateEnum.StatisticsHeader:
+                case DataSegment.StatisticsHeader:
                     FromStatisticsHeaderToStatisticsRecords(fields);
                     break;
-                case ParsingStateEnum.StatisticsRecords:
+                case DataSegment.StatisticsRecords:
                     FromStatisticsRecordsToStatisticsTotal(fields);
                     break;
-                case ParsingStateEnum.StatisticsTotal:
+                case DataSegment.StatisticsTotal:
                     FromStatisticsTotalToEnd(fields);
                     break;
-
             }
         }
 
         #region state transitions
         private void FromNoneToRecordsHeader(string[]? fields)
         {
-            if (fields != null) ParsingState = ParsingStateEnum.RecordsHeader;
+            if (fields != null) ParsingState = DataSegment.RecordsHeader;
             // добавить проверку на соответствие количества полей заголовку
         }
 
         private void FromRecordsHeaderToRecords(string[]? fields)
         {
             if (HasHeader && RecordsReaded == 1)
-                ParsingState = ParsingStateEnum.Records;
+                ParsingState = DataSegment.Records;
         }
 
+        
         private void FromRecordsToStatisticsHeader(string[]? fields)
         {
             if (fields != null && fields.Length == 3)
-                ParsingState = ParsingStateEnum.StatisticsHeader;
+                ParsingState = DataSegment.StatisticsHeader;
         }
         private void FromStatisticsHeaderToStatisticsRecords(string[]? fields)
         {
-            ParsingState = ParsingStateEnum.StatisticsRecords; //!!
+            ParsingState = DataSegment.StatisticsRecords; //!!
         }
         private void FromStatisticsRecordsToStatisticsTotal(string[]? fields)
         {
             if (fields != null && fields.Length == 3 &&
                 fields[0] == "Всего")
             {
-                ParsingState = ParsingStateEnum.StatisticsTotal;
+                ParsingState = DataSegment.StatisticsTotal;
             }
         }
         private void FromStatisticsTotalToEnd(string[]? fields)
         {
-            ParsingState = ParsingStateEnum.End;
+            ParsingState = null;
         }
         #endregion
 
-
-        public enum ParsingStateEnum
-        {
-            None,
-            RecordsHeader,
-            Records,
-            RecordsToStatistics,
-            StatisticsHeader,
-            StatisticsRecords,
-            StatisticsTotal,
-            End
-        }
     }
 }

@@ -34,6 +34,7 @@ namespace ConsoleTest.Validation
             if (double.TryParse(fields[2], out double percent))
                 result.Percent = percent;
 
+            result.OriginFields = fields;
             return result;
         }
 
