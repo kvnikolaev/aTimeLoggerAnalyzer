@@ -53,7 +53,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
             var total = validationObject as StatisticsTotalVO;
             if (_dataModel.StatisticsPercentComplete == null || !_dataModel.StatisticsPercentComplete.Value)
-                throw new Exception("Не удалось пересчитать статистику");
+                throw new InvalidOperationException("Не удалось пересчитать статистику");
 
             var newTotal = (StatisticsTotalVO)total.ShallowCopy();
             newTotal!.Percent = _dataModel.TotalCalculatedPercent;

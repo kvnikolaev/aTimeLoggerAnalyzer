@@ -43,7 +43,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
 
             var total = validationObject as StatisticsTotalVO;
             if (_dataModel.StatisticsDurationComplete == null || !_dataModel.StatisticsDurationComplete.Value)
-                throw new Exception("Не удалось пересчитать статистику");
+                throw new InvalidOperationException("Не удалось пересчитать статистику");
 
             var newTotal = (StatisticsTotalVO)total!.ShallowCopy();
             newTotal.Duration = _dataModel.TotalCalculatedDuration;

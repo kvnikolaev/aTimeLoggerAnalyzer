@@ -76,7 +76,7 @@ namespace RecordsValidatorTests
             {
                 if (validationResult.HaveFixFunc)
                 {
-                    Assert.Throws<ArgumentException>(() =>
+                    Assert.Throws<InvalidOperationException>(() =>
                     {
                         validationResult.FixWarningFunc!.Invoke(record);
                     });

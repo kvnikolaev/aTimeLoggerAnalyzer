@@ -37,7 +37,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
             {
                 case (true, false, false):
                     if (record.Begin > record.End)
-                        throw new ArgumentException("Начало позже конца");
+                        throw new InvalidOperationException("Начало позже конца");
                     newRecord.Duration = record.End - record.Begin;
                     return newRecord;
                 case (false, true, false):
@@ -47,7 +47,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
                     newRecord.End = record.Begin + record.Duration;
                     return newRecord;
                 default:
-                    throw new ArgumentException("Недостаточно данных для восстановления промежутка времени");
+                    throw new InvalidOperationException("Недостаточно данных для восстановления промежутка времени");
             }
         }
     }

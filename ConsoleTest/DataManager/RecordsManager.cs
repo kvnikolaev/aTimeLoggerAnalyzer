@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ConsoleTest.DataModel;
 using ConsoleTest.Validation;
 using ConsoleTest.Validation.ValidationCheckers;
+using Microsoft.Extensions.Logging;
 
 namespace ConsoleTest.DataManager
 {
@@ -14,6 +15,7 @@ namespace ConsoleTest.DataManager
         private IRecordsReaderManager _recordsReader;
         private ValidationObjectFactory _validationFactory;
         private aTimeLoggerDataModel _dataModel;
+        private ILogger _logger;
 
         public List<IValidationObject> Records => _dataModel.Records;
         
@@ -22,6 +24,7 @@ namespace ConsoleTest.DataManager
             _recordsReader = new TextFieldRecordsReader(streamReader);
             _validationFactory = new ValidationObjectFactory();
             _dataModel = new aTimeLoggerDataModel(recordsCapacity);
+            _logger = Logger.GetLogger(typeof(RecordsManager));
         }
 
 
@@ -37,6 +40,8 @@ namespace ConsoleTest.DataManager
                 _dataModel.AddAndValidate(validationObject);
                 index++;
             }
+
+            _logger.LogInformation("Readed {0} records", index);
         }
 
         public void EditRecord(int index, IValidationObject newRecord)
@@ -48,6 +53,7 @@ namespace ConsoleTest.DataManager
 
             newRecord.Index = index;
             _modified.Add(newRecord);
+            _logger.LogTrace("Record was modified: {1} --> {2}", Records[index].ToString(), newRecord.ToString());
         }
 
         public void EditRecord(int index, string recordLine)
@@ -59,6 +65,7 @@ namespace ConsoleTest.DataManager
             var validationObject = _validationFactory.Parse(fields, segment);
             validationObject.Index = index;
             _modified.Add(validationObject);
+            _logger.LogTrace("Record was modified: {1} --> {2}", Records[index].ToString(), validationObject.ToString());
         }
 
         private List<IValidationObject> _modified = new List<IValidationObject>();
@@ -73,6 +80,7 @@ namespace ConsoleTest.DataManager
             {
                 _dataModel.EditAndValidate(mod.Index, mod);
             }
+            _logger.LogInformation("Saved {0} records", _modified.Count);
             _modified.Clear();
         }
 

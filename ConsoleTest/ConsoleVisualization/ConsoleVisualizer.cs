@@ -105,7 +105,7 @@ namespace ConsoleTest.ConsoleVisualization
                         if (!string.IsNullOrWhiteSpace(inputBuffer.ToString()))
                         {
                             var words = inputBuffer.ToString().Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                            _commandResultBuffer = _commandProcessor.TryExecuteCommand(words[0], words[1..]);
+                            _commandResultBuffer = _commandProcessor.ExecuteCommand(words[0], words[1..]);
                         }
 
                         inputBuffer.Clear();
@@ -272,7 +272,7 @@ namespace ConsoleTest.ConsoleVisualization
             Console.SetCursorPosition(text.Length, Console.WindowHeight - 2);
         }
 
-        public bool EditScreen(IValidationObject record)
+        public string? EditScreen(IValidationObject record)
         {
             var currentPosition = DrawRecordInfo(record);
             DrawAcceptDeclineBar(Console.WindowWidth);
@@ -281,26 +281,14 @@ namespace ConsoleTest.ConsoleVisualization
             currentPosition.Top += 1;
             var commandResult = DrawEditableLine(currentPosition, record.ToString());
 
-            if (commandResult.Accepted)
-            {
-                //_recordsManager.
-                _recordsManager.EditRecord(record.Index, commandResult.Result);
-                //!! временная говноконструкция
-                if (_recordsManager.HasModifies)
-                {
-                    _recordsManager.WriteModifies();
-                }
-                //^^
-                return true;
-            }
-            else return false;
+            return commandResult.Accepted ? commandResult.Result : null;
         }
 
-        public bool EditScreen(IValidationObject record, IValidationObject newRecord)
+        public bool AcceptChangesScreen(IValidationObject record, IValidationObject newRecord)
         {
             DrawRecordInfo(record, newRecord);
             DrawAcceptDeclineBar(Console.WindowWidth);
-            
+
             while (true)
             {
                 ConsoleKeyInfo key = Console.ReadKey(true);
@@ -310,13 +298,6 @@ namespace ConsoleTest.ConsoleVisualization
                     case ConsoleKey.Escape:
                         return false;
                     case ConsoleKey.Enter:
-                        _recordsManager.EditRecord(record.Index, newRecord);
-                        //!! временная говноконструкция
-                        if (_recordsManager.HasModifies)
-                        {
-                            _recordsManager.WriteModifies();
-                        }
-                        //^^
                         return true;
                 }
             }

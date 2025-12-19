@@ -1,5 +1,7 @@
 ﻿using ConsoleTest.DataManager;
 using ConsoleTest.Validation;
+using CsvHelper.Expressions;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,14 +13,19 @@ namespace ConsoleTest.ConsoleVisualization.Commands
     internal class AutoCommand : ICommand
     {
         private (RecordsManager RecordsManager, ConsoleVisualizer Visualizer) _enviroment;
-        public AutoCommand((RecordsManager, ConsoleVisualizer) enviroment)
-        {
-            _enviroment = enviroment;
-        }
+        private ILogger? _logger;
         public static string CallName => "auto";
 
+        public AutoCommand((RecordsManager, ConsoleVisualizer) enviroment, ILogger? logger)
+        {
+            _enviroment = enviroment;
+            _logger = logger;
+        }
+        
+        
         public CommandResult Execute(string[] args)
         {
+            _logger?.LogInformation("Run command '{0}'{1}", CallName, args.Length != 0 ? (" with params: " + string.Join(", ", args)) : "");
             if (args.Length == 0)
             {
                 int modCount = 0;
@@ -48,6 +55,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                     _enviroment.RecordsManager.WriteModifies();
                 }
                 //^^
+                _logger?.LogInformation("Command '{0}' executed successfully", CallName);
                 return new CommandResult { ExitCode = ExitCode.Done, VisualMessage = $"Было модифицировано {modCount} записей"};
             }
             else
@@ -65,10 +73,22 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                         newRecord = validator.FixWarningFunc!.Invoke(newRecord);
                     }
 
-                    if (_enviroment.Visualizer.EditScreen(record, newRecord))
-                        return new CommandResult { ExitCode = ExitCode.Done, VisualMessage = $"Запись {record.Index} отредактирована" };
+                    CommandResult result = null;
+                    if (_enviroment.Visualizer.AcceptChangesScreen(record, newRecord))
+                    {
+                        _enviroment.RecordsManager.EditRecord(record.Index, newRecord);
+                        //!! временная говноконструкция
+                        if (_enviroment.RecordsManager.HasModifies)
+                        {
+                            _enviroment.RecordsManager.WriteModifies();
+                        }
+                        //^^
+                        result = new CommandResult { ExitCode = ExitCode.Done, VisualMessage = $"Запись {record.Index} отредактирована" };
+                    }
                     else
-                        return new CommandResult { ExitCode = ExitCode.Canceled };
+                        result = new CommandResult { ExitCode = ExitCode.Canceled };
+                    _logger?.LogInformation("Command '{0}' executed successfully", CallName);
+                    return result;
                 }
                 else
                     return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Параметр индекс не распознан либо вне границ" };
