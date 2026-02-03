@@ -19,10 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ClassLibrary1\ClassLibrary1.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Reference Include="JAFileLogging">
       <HintPath>bin\Debug\net7.0\JAFileLogging.dll</HintPath>
     </Reference>
