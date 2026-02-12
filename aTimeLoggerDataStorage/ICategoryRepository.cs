@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace aTimeLoggerDataStorage
 {
-    internal interface ICategoryManager<TRowId>
+    internal interface ICategoryRepository<TRowId>
     {
         IEnumerable<CategoryEntity> Categories { get; }
 

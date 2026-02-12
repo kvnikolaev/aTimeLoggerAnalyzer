@@ -7,11 +7,12 @@ using System.Threading.Tasks;
 
 namespace aTimeLoggerDataStorage
 {
-    internal interface IActivityManager<TRowId>
+    internal interface IActivityRepository<TRowId>
     {
         TRowId AddActivity(ActivityEntity activity);
         ActivityEntity EditActivity(TRowId id, ActivityEntity activity);
         bool DeleteActivity(TRowId id);
+        int DeleteActivity(params TRowId[] ids);
 
         IEnumerable<ActivityEntity> GetActivities(DateTime begin, DateTime end);
         //IEnumerable<ActivityEntity> GetActivities(ActivityCategoryEntity category);

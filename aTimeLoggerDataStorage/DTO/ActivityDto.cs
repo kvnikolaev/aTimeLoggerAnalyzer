@@ -12,6 +12,6 @@ namespace aTimeLoggerDataStorage.DTO
         public DateTime Begin { get; set; }
         public DateTime End { get; set; }
         public TimeSpan Duration { get; set; }
-        public string Description { get; set; } = null!;
+        public string? Description { get; set; }
     }
 }

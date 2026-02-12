@@ -11,13 +11,11 @@ namespace aTimeLoggerDataStorage
     {
         //void OnStart(); //!! нужно ли в интерфейсе
 
-        //IActivityManager<TRowId> Activities { get; }
-
-        //ICategoryManager<TRowId> Categories { get; }
-
-        int AddActivity(ActivityDto activity);
+        TRowId AddActivity(ActivityDto activity);
 
         IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end);
+
+        int DeleteActivity(params TRowId[] ids);
 
         IEnumerable<string> GetCategories();
     }

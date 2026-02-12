@@ -11,6 +11,7 @@ namespace aTimeLoggerDataStorageTests
     public class SQLiteManager_IntegrationTest
     {
         private string dbName = "aTest.db";
+        private DateTime fixedTime = DateTime.Now;
         
         [SetUp]
         public void Setup()
@@ -22,6 +23,9 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(10)]
         public void CreationDb()
         {
+            if (File.Exists(dbName))
+                File.Delete(dbName);
+
             SQLiteManager.CreateManager(dbName);
             File.Exists(dbName).Should().Be(true);
         }
@@ -80,7 +84,6 @@ namespace aTimeLoggerDataStorageTests
         {
             var dbManager = SQLiteManager.CreateManager(dbName);
 
-            var fixedTime = DateTime.Now;
             var activityDto = new ActivityDto 
             { Category = "TestCategory", Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Test comment\n123" };
 
@@ -138,7 +141,7 @@ namespace aTimeLoggerDataStorageTests
             int id2 = dbManager.AddActivity(activityDto2);
 
             var activities = dbManager.GetActivities(fixedTime.AddMinutes(-17), fixedTime.AddMinutes(1));
-            activities.Count().Should().Be(2);
+            activities.Count().Should().Be(3);
             activities.Where(x => ActivitiesAreEquals(x, activityDto1)).Count().Should().Be(1);
             activities.Where(x => ActivitiesAreEquals(x, activityDto2)).Count().Should().Be(1);
         }
@@ -158,6 +161,29 @@ namespace aTimeLoggerDataStorageTests
 
             categories2.Count().Should().Be(categories1.Count() + 1);
             categories2.Single(x => x == categories1.First());
+        }
+
+        [Test, Order(70)]
+        public void DeleteActivities()
+        {
+            var dbManager = SQLiteManager.CreateManager(dbName);
+
+            var count = dbManager.DeleteActivity(1, 2, 3);
+
+            var activities = dbManager.GetActivities(fixedTime.AddMinutes(-17), fixedTime.AddMinutes(1));
+            count.Should().Be(3);
+            activities.Count().Should().Be(1);
+        }
+
+        [Test, Order(80)]
+        public void DeletedActivities_MarkedIsDeleted()
+        {
+            using SqliteConnection connection = new SqliteConnection("Data Source=" + dbName);
+            connection.Open();
+            var command = connection.CreateCommand();
+            command.CommandText = "SELECT count() FROM Activity WHERE is_deleted == 1;";
+            int countDeleted = Convert.ToInt32(command.ExecuteScalar());
+            countDeleted.Should().Be(3);
         }
     }
 }

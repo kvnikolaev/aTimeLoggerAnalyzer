@@ -8,6 +8,7 @@ using System.Xml;
 using Microsoft.Data.Sqlite;
 using aTimeLoggerDataStorage.DTO;
 using aTimeLoggerDataStorage.DbEntities;
+using aTimeLoggerDataStorage.Common;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
@@ -15,7 +16,7 @@ namespace aTimeLoggerDataStorage.SQLite
     {
 
         #region Scripts
-        private const string _createScript = 
+        private const string _createScript =
 "CREATE TABLE IF NOT EXISTS Activity_Type" +
 "(" +
 "	id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT UNIQUE, " +
@@ -29,6 +30,7 @@ namespace aTimeLoggerDataStorage.SQLite
 "	begin TEXT NOT NULL, " +
 "	end TEXT NOT NULL, " +
 "	description TEXT NULL, " +
+"	is_deleted INTEGER DEFAULT 0," +
 "	FOREIGN KEY (activity_type_id) REFERENCES Activity_Type(id)" +
 ");" +
 "CREATE TABLE IF NOT EXISTS Tag" +
@@ -53,18 +55,21 @@ namespace aTimeLoggerDataStorage.SQLite
 "	begin TEXT NOT NULL, " +
 "	end TEXT NOT NULL, " +
 "	description TEXT NULL, " +
+"	id_deleted INT," +
 "	tag TEXT NULL, " +
 "	changed_at TEXT NOT NULL, " +
 "	changing_code TEXT NOT NULL," +
 "	FOREIGN KEY (activity_id) REFERENCES Activity(id), " +
 "	FOREIGN KEY (activity_type_id) REFERENCES Activity_Type(id)" +
-");";
+");" 
+;
         #endregion
-        //private SqliteConnection _connection;
+        
         private string _connectionString = null!;
 
-        internal IActivityManager<int> _activitiesManager { get; private set; }
-        internal ICategoryManager<int> _categoriesManager { get; private set; }
+        internal IActivityRepository<int> _activitiesManager { get; private set; }
+        internal ICategoryRepository<int> _categoriesManager { get; private set; }
+        //internal ITagRepository<int> _tagRepoistory { get; private set }
 
         public static SQLiteManager CreateManager(string? dbName = null)
         {
@@ -82,8 +87,8 @@ namespace aTimeLoggerDataStorage.SQLite
             command.CommandText = _createScript;
             command.ExecuteNonQuery();
 
-            _activitiesManager = new ActivityManager(_connectionString);
-            _categoriesManager = new CategoryManager(_connectionString);
+            _activitiesManager = new ActivityRepository(_connectionString);
+            _categoriesManager = new CategoryRepository(_connectionString);
         }
 
         public int AddActivity(ActivityDto activity)
@@ -94,7 +99,6 @@ namespace aTimeLoggerDataStorage.SQLite
             {
                 var id = _categoriesManager.AddCategory(new CategoryEntity { Description = activity.Category });
                 category = new CategoryEntity { Id = id, Description = activity.Category };
-                _categoriesManager.ReloadCategories();
             }
 
             var activityEntity = new ActivityEntity
@@ -113,20 +117,18 @@ namespace aTimeLoggerDataStorage.SQLite
 
         public IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end)
         {
-            throw new NotImplementedException();
-
             var activityEntities = _activitiesManager.GetActivities(begin, end);
-            List<ActivityDto> result = new List<ActivityDto>();
-            foreach(var act in activityEntities)
-            {
-                //act.ToDto();
-                _categoriesManager.Categories.First(x => x.Id == act.CategoryId);
-            }
+            return activityEntities.EntitiesToDto(_categoriesManager.Categories);
+        }
+
+        public int DeleteActivity(params int[] ids)
+        {
+            return _activitiesManager.DeleteActivity(ids);
         }
 
         public IEnumerable<string> GetCategories()
         {
-            throw new NotImplementedException();
+            return _categoriesManager.Categories.Select(x => x.Description);
         }
 
 

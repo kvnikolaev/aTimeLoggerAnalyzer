@@ -8,14 +8,14 @@ using Microsoft.Data.Sqlite;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
-    internal class CategoryManager : ICategoryManager<int>
+    internal class CategoryRepository : ICategoryRepository<int>
     {
-        private Lazy<IEnumerable<CategoryEntity>> _categories;
+        private Lazy<IEnumerable<CategoryEntity>> _categories = null!;
         public IEnumerable<CategoryEntity> Categories => _categories.Value;
 
         private string _connectionString;
 
-        public CategoryManager(string connectionString)
+        public CategoryRepository(string connectionString)
         {
             _connectionString = connectionString;
             ReloadCategories();
@@ -29,6 +29,7 @@ namespace aTimeLoggerDataStorage.SQLite
             command.CommandText = "INSERT INTO Activity_Type (description) VALUES (@descr);";
             command.Parameters.Add(new SqliteParameter("@descr", category.Description));
             var id = command.ExecuteNonQuery();
+            ReloadCategories();
             return id;
         }
 
