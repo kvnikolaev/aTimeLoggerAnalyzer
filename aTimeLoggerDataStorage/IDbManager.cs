@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace aTimeLoggerDataStorage
 {
-    internal interface IBdManager<TRowId>
+    internal interface IDbManager<TRowId>
     {
         //void OnStart(); //!! нужно ли в интерфейсе
 

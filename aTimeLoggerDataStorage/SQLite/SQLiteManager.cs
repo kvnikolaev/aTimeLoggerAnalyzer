@@ -12,7 +12,7 @@ using aTimeLoggerDataStorage.Common;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
-    public class SQLiteManager : IBdManager<int>//!!, IDisposable
+    public class SQLiteManager : IDbManager<int>//!!, IDisposable
     {
 
         #region Scripts
