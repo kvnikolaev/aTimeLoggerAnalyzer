@@ -50,20 +50,12 @@ namespace ConsoleTest.DataModel
                 new StatisticsTotalPercentChecker(this),
 
 
-
             };
 
         }
 
         public void AddAndValidate(IValidationObject validationObject)
         {
-            // перенес в CalculateTotal()
-            //if (validationObject is StatisticsRecordVO statistics)
-            //{
-            //    if (statistics.Duration != null) TotalCalculatedDuration += statistics.Duration.Value;
-            //    if (statistics.Percent != null) TotalCalculatedPercent += statistics.Percent.Value;
-            //}
-
             CheckRules(validationObject);
             _records.Add(validationObject);
         }

@@ -25,7 +25,6 @@ namespace ConsoleTest.ConsoleVisualization.Commands
         
         public CommandResult Execute(string[] args)
         {
-            _logger?.LogInformation("Run command '{0}'{1}", CallName, args.Length != 0 ? (" with params: " + string.Join(", ", args)) : "");
             if (args.Length == 0)
             {
                 int modCount = 0;
@@ -55,7 +54,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                     _enviroment.RecordsManager.WriteModifies();
                 }
                 //^^
-                _logger?.LogInformation("Command '{0}' executed successfully", CallName);
+                //_logger?.LogInformation("Command '{0}' executed successfully", CallName);
                 return new CommandResult { ExitCode = ExitCode.Done, VisualMessage = $"Было модифицировано {modCount} записей"};
             }
             else
@@ -73,7 +72,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                         newRecord = validator.FixWarningFunc!.Invoke(newRecord);
                     }
 
-                    CommandResult result = null;
+                    CommandResult result = null!;
                     if (_enviroment.Visualizer.AcceptChangesScreen(record, newRecord))
                     {
                         _enviroment.RecordsManager.EditRecord(record.Index, newRecord);
@@ -87,7 +86,6 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                     }
                     else
                         result = new CommandResult { ExitCode = ExitCode.Canceled };
-                    _logger?.LogInformation("Command '{0}' executed successfully", CallName);
                     return result;
                 }
                 else

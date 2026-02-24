@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\aTimeLoggerDataStorage\aTimeLoggerDataStorage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="JAFileLogging">
       <HintPath>bin\Debug\net7.0\JAFileLogging.dll</HintPath>
     </Reference>

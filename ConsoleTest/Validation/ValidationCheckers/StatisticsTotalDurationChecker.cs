@@ -11,11 +11,11 @@ namespace ConsoleTest.Validation.ValidationCheckers
         public static Guid StaticId = Guid.NewGuid();
         public override Guid Id => StaticId;
 
-        public override ValidationErrorLevel Level => ValidationErrorLevel.Error;
+        public override ValidationErrorLevel Level => ValidationErrorLevel.Warning;
 
         public override DataSegment DataSegment => DataSegment.StatisticsTotal;
 
-        public override string ValidationText => "Сумарная продолжительности в статистике не соответствует полю Итог";
+        public override string ValidationText => "Значение в поле Всего не соответствует сумме продолжительностей в статистике";
 
         private DataModel.aTimeLoggerDataModel _dataModel;
         public StatisticsTotalDurationChecker(DataModel.aTimeLoggerDataModel dataModel)

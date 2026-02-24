@@ -23,7 +23,6 @@ namespace ConsoleTest.ConsoleVisualization.Commands
 
         public CommandResult Execute(string[] args)
         {
-            _logger?.LogInformation("Run command '{0}'{1}", CallName, args.Length != 0 ? (" with params: " + string.Join(", ", args)) : "");
             if (args.Length == 0)
                 return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Не указан параметр" };
             
@@ -42,7 +41,6 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                     _enviroment.RecordsManager.WriteModifies();
                 }
                 //^^
-                _logger?.LogInformation("Command '{0}' executed successfully", CallName);
                 return new CommandResult { ExitCode = ExitCode.Done, VisualMessage = $"Запись {record.Index} отредактирована" };
             }    
             else

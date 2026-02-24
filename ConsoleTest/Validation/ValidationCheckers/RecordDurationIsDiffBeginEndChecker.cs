@@ -25,7 +25,7 @@ namespace ConsoleTest.Validation.ValidationCheckers
                 throw new ArgumentException("Переданный аргумент не соответствует DataSegment проверки");
 
             var record = validationObject as RecordVO;
-            if (record!.End is null || record.Begin is null) 
+            if (record!.End is null || record.Begin is null || record.Duration is null) 
                 return true; //!! покрываетися другими чекерами
 
             var span = record!.End - record.Begin;

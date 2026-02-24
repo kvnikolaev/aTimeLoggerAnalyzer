@@ -3,6 +3,7 @@ using CsvHelper.Expressions;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,7 +24,8 @@ namespace ConsoleTest.ConsoleVisualization.Commands
             _commands = new Dictionary<string, ICommand>(StringComparer.OrdinalIgnoreCase)
             {
                 {AutoCommand.CallName, new AutoCommand(_enviroment, _logger) },
-                {EditCommand.CallName, new EditCommand(_enviroment, _logger) }
+                {EditCommand.CallName, new EditCommand(_enviroment, _logger) },
+                {SaveCommand.CallName, new SaveCommand(_enviroment, this, _logger) }
             };
         }
 
@@ -36,17 +38,31 @@ namespace ConsoleTest.ConsoleVisualization.Commands
             {
                 try
                 {
-                    return command.Execute(args);
+                    _logger.LogInformation("Run command '{0}'{1}", commandName, args.Length != 0 ? (" with params: " + string.Join(", ", args)) : "");
+                    var result = command.Execute(args);
+                    _logger.LogInformation("Command '{0}' executed successfully, with exit code {1}.", commandName, Enum.GetName<ExitCode>(result.ExitCode));
+
+                    return result;
                 }
-                catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+                catch (Exception e) when ((e is ArgumentException or InvalidOperationException) && 
+                    LogError(e, $"Error executing command {commandName}:"))
                 {
-                    _logger.LogError(e, "Error executing command {0}:", commandName);
                     return new CommandResult { ExitCode = ExitCode.Fail, Exception = e };
                 }
-                //catch (работа с бд)
+                catch (Exception e) when (e is DbException && 
+                    LogError(e, "Error with database:"))
+                {
+                    return new CommandResult { ExitCode = ExitCode.Fail, Exception = e };
+                }
             }
             else
                 return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Команда не найдена" };
+        }
+
+        private bool LogError(Exception e, string text)
+        {
+            _logger.LogError(e, text);
+            return true;
         }
     }
 }

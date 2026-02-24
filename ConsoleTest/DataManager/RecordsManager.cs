@@ -5,8 +5,11 @@ using System.Text;
 using System.Threading.Tasks;
 using ConsoleTest.DataModel;
 using ConsoleTest.Validation;
+using aTimeLoggerDataStorage;
+using aTimeLoggerDataStorage.DTO;
 using ConsoleTest.Validation.ValidationCheckers;
 using Microsoft.Extensions.Logging;
+using aTimeLoggerDataStorage.SQLite;
 
 namespace ConsoleTest.DataManager
 {
@@ -17,6 +20,8 @@ namespace ConsoleTest.DataManager
         private aTimeLoggerDataModel _dataModel;
         private ILogger _logger;
 
+        private IDbManager<int> _dbManager;
+
         public List<IValidationObject> Records => _dataModel.Records;
         
         public RecordsManager(StreamReader streamReader, int recordsCapacity = 0)
@@ -25,6 +30,8 @@ namespace ConsoleTest.DataManager
             _validationFactory = new ValidationObjectFactory();
             _dataModel = new aTimeLoggerDataModel(recordsCapacity);
             _logger = Logger.GetLogger(typeof(RecordsManager));
+
+            _dbManager = SQLiteManager.CreateManager();
         }
 
 
@@ -84,5 +91,17 @@ namespace ConsoleTest.DataManager
             _modified.Clear();
         }
 
+
+        public bool SaveRecords()
+        {
+            foreach (var record in Records)
+            {
+                var activityDto = record.ToDto();
+                if (activityDto == null) continue;
+
+                _dbManager.AddActivity(activityDto);
+            }
+            return true;
+        }
     }
 }

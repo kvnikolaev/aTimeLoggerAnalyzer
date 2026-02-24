@@ -17,6 +17,7 @@ namespace ConsoleTest
         static void Main(string[] args)
         {
             _logger = Logger.GetLogger(typeof(Program));
+            using var scope = _logger.BeginScope(MyExecutionContext.InvocationIdHex);
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
 
             if (args.Length < 1)

@@ -303,6 +303,25 @@ namespace ConsoleTest.ConsoleVisualization
             }
         }
 
+        public bool AcceptAutoScreen(string text)
+        {
+            Console.WriteLine(text + new string(' ', Console.WindowWidth - text.Length));
+            DrawAcceptDeclineBar(Console.WindowWidth);
+
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+
+                switch (key.Key)
+                {
+                    case ConsoleKey.Escape:
+                        return false;
+                    case ConsoleKey.Enter:
+                        return true;
+                }
+            }
+        }
+
         static (int Left, int Top) DrawRecordInfo(IValidationObject record, IValidationObject? newRecord = null)
         {
             Console.Clear();
