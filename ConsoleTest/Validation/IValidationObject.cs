@@ -20,6 +20,7 @@ namespace ConsoleTest.Validation
 
         public IValidationObject ShallowCopy();
         public IEnumerable<System.Reflection.PropertyInfo> GetDataFieldProperties();
+        public string?[] GetDataFieldStrings();
 
     }
 

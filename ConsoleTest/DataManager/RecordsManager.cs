@@ -43,7 +43,7 @@ namespace ConsoleTest.DataManager
                 _validationFactory.UpdateParsingState(fields);
                 var validationObject = _validationFactory.Parse(fields);
                 validationObject.Index = index;
-
+               
                 _dataModel.AddAndValidate(validationObject);
                 index++;
             }
@@ -91,16 +91,28 @@ namespace ConsoleTest.DataManager
             _modified.Clear();
         }
 
-
-        public bool SaveRecords()
+        public bool SaveDataModel()
         {
+            HeadersDto headers = new HeadersDto();
             foreach (var record in Records)
             {
-                var activityDto = record.ToDto();
-                if (activityDto == null) continue;
-
-                _dbManager.AddActivity(activityDto);
+                switch (record.DataSegment)
+                {
+                    case DataSegment.Records:
+                        var activityDto = ((RecordVO)record).ToDto();
+                        _dbManager.AddActivity(activityDto);
+                        break;
+                    case DataSegment.RecordsHeader:
+                        headers.ActivityHeaders = record.GetDataFieldStrings();
+                        break;
+                    case DataSegment.StatisticsHeader:
+                        headers.StatisticsHeaders = record.GetDataFieldStrings();
+                        break;
+                }
             }
+
+            _dbManager.SetHeaders(headers);
+            _logger.LogInformation("Model save to data storage");
             return true;
         }
     }

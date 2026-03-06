@@ -56,10 +56,15 @@ namespace ConsoleTest.Validation
         }
         #endregion
 
-        public IEnumerable<System.Reflection.PropertyInfo> GetDataFieldProperties() //!! лучше вынести отдельно
+        public IEnumerable<System.Reflection.PropertyInfo> GetDataFieldProperties() //!! лучше вынести отдельно, или кэшировать
         {
-            return typeof(T).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+            return GetType().GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
                 .Where(x => Attribute.IsDefined(x, typeof(DataFieldAttribute)));
+        }
+
+        public string?[] GetDataFieldStrings()
+        {
+            return GetDataFieldProperties().Select(x => x.GetValue(this)?.ToString()).ToArray();
         }
 
         public override string ToString()

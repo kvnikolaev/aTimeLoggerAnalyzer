@@ -37,7 +37,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                 else
                     return new CommandResult { ExitCode = ExitCode.Canceled };
 
-            var saveResult = _enviroment.RecordsManager.SaveRecords();
+            var saveResult = _enviroment.RecordsManager.SaveDataModel();
             if (saveResult == true) return new CommandResult { ExitCode = ExitCode.Done, VisualMessage = "Записи сохранены." };
             else return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Неудалось сохранить записи." };
         }

@@ -28,14 +28,32 @@ namespace ConsoleTest.Validation
             if (!string.IsNullOrWhiteSpace(fields[0]))
                 result.TotalString = fields[0];
 
-            if (TimeSpan.TryParse(fields[1], out TimeSpan duration))
-                result.Duration = duration;
+            result.Duration = ParseDurationField(fields[1]);
 
             if (double.TryParse(fields[2], out double percent))
                 result.Percent = percent;
 
             result.OriginFields = fields;
             return result;
+        }
+
+        private static TimeSpan? ParseDurationField(string field)
+        {
+            var components = field.Split(':'); //[hours, minutes, seconds]
+            if (components.Length == 3)
+                if (int.TryParse(components[0], out int hours))
+                    if (int.TryParse(components[1], out int minutes))
+                        if (int.TryParse(components[2], out int secomds))
+                            return new TimeSpan(hours, minutes, secomds);
+            return null;
+        }
+
+        public override string ToString()
+        {
+            var durationFormate = Duration.HasValue ?
+                $"{Math.Truncate(Duration.Value.TotalHours)}:{Duration.Value.Minutes.ToString("D2")}:{Duration.Value.Seconds.ToString("D2")}" :
+                " ";
+            return string.Join(", ", TotalString, durationFormate, Percent);
         }
 
         public override bool Equals(StatisticsTotalVO? other)
