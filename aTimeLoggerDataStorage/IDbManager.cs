@@ -18,5 +18,9 @@ namespace aTimeLoggerDataStorage
         int DeleteActivity(params TRowId[] ids);
 
         IEnumerable<string> GetCategories();
+
+        void SetHeaders(HeadersDto headers);
+
+        HeadersDto GetHeaders();
     }
 }

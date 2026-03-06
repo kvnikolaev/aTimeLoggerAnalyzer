@@ -33,13 +33,13 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(20)]
         public void CheckingDbTables()
         {
-            string[] dbSchema = { "Activity", "Activity_Type", "Tag", "Activity_Tag", "Activity_History" };
+            string[] dbSchema = { "Activity", "Activity_Type", "Tag", "Activity_Tag", "Activity_History", "Headers", "Statistics" };
             using SqliteConnection connection = new SqliteConnection("Data Source=" + dbName);
             connection.Open();
 
             var command = connection.CreateCommand();
             command.CommandText = "SELECT * FROM sqlite_master " +
-                "WHERE type = 'table' and tbl_name not like 'sqlite%';";
+                "WHERE type in ('table', 'view') and tbl_name not like 'sqlite%';";
             List<string> tableNames = new List<string>();
             using (var reader = command.ExecuteReader())
             {
@@ -101,7 +101,7 @@ namespace aTimeLoggerDataStorageTests
                 reader.Read();
                 savedActivity.Begin = reader.GetDateTime(reader.GetOrdinal("begin"));
                 savedActivity.End = reader.GetDateTime(reader.GetOrdinal("end"));
-                savedActivity.Duration = reader.GetTimeSpan(reader.GetOrdinal("duration"));
+                savedActivity.Duration = TimeSpan.FromSeconds(reader.GetInt32(reader.GetOrdinal("duration")));
                 savedActivity.Description = reader.GetString(reader.GetOrdinal("description"));
 
                 reader.NextResult();
@@ -184,6 +184,36 @@ namespace aTimeLoggerDataStorageTests
             command.CommandText = "SELECT count() FROM Activity WHERE is_deleted == 1;";
             int countDeleted = Convert.ToInt32(command.ExecuteScalar());
             countDeleted.Should().Be(3);
+        }
+
+        [Test, Order (90)]
+        public void Headers_ShouldBeEmpty()
+        {
+            using SqliteConnection connection = new SqliteConnection("Data Source=" + dbName);
+            connection.Open();
+            var command = connection.CreateCommand();
+            command.CommandText = "SELECT count() FROM Headers WHERE columns IS NOT NULL;";
+            var count = Convert.ToInt32(command.ExecuteScalar());
+            count.Should().Be(0);
+        }
+
+        [Test, Order(100)]
+        public void SetHeaders()
+        {
+            string[] aHeaders = new[] { "Заголовок1", "Заголовок2" };
+            string[] sHeaders = new[] { "Стат1", "Стат2", "Стат3" };
+            var dataManager = SQLiteManager.CreateManager(dbName);
+
+            dataManager.SetHeaders(
+                new HeadersDto
+                {
+                    ActivityHeaders = aHeaders,
+                    StatisticsHeaders = sHeaders
+                });
+            var gottenHeaders = dataManager.GetHeaders();
+
+            string.Join(',', gottenHeaders.ActivityHeaders!).Should().Be(string.Join(',', aHeaders));
+            string.Join(',', gottenHeaders.StatisticsHeaders!).Should().Be(string.Join(',', sHeaders));
         }
     }
 }

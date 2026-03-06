@@ -30,7 +30,7 @@ namespace aTimeLoggerDataStorage.SQLite
             command.Parameters.AddRange(new[]
             {
                 new SqliteParameter("@type_id", activity.CategoryId),
-                new SqliteParameter("@duration", activity.Duration),
+                new SqliteParameter("@duration", activity.Duration.TotalSeconds),
                 new SqliteParameter("@begin", activity.Begin),
                 new SqliteParameter("@end", activity.End),
                 new SqliteParameter("@descr", activity.Description)
@@ -68,7 +68,7 @@ namespace aTimeLoggerDataStorage.SQLite
                         Id = reader.GetInt32(0),
                         Begin = reader.GetDateTime(reader.GetOrdinal("begin")),
                         End = reader.GetDateTime(reader.GetOrdinal("end")),
-                        Duration = reader.GetTimeSpan(reader.GetOrdinal("duration")),
+                        Duration = TimeSpan.FromSeconds(reader.GetInt32(reader.GetOrdinal("duration"))),
                         CategoryId = reader.GetInt32(reader.GetOrdinal("activity_type_id")),
                         Description = reader.GetString(reader.GetOrdinal("description")),
                     };
