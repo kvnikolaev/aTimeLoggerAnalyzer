@@ -22,6 +22,7 @@ namespace ConsoleTest.Validation
         public static IValidationObject Parse(string[]? fields)
         {
             var result = new StatisticsHeaderVO();
+            result.OriginFields = fields;
             if (fields == null) return result;
 
             var orderedProps = typeof(StatisticsHeaderVO).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
@@ -33,7 +34,6 @@ namespace ConsoleTest.Validation
                 if (i >= fields.Length) return result;
                 orderedProps[i].SetValue(result, fields[i]);
             }
-            result.OriginFields = fields;
             return result;
         }
 

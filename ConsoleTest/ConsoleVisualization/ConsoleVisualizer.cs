@@ -42,6 +42,7 @@ namespace ConsoleTest.ConsoleVisualization
 
             bool needRedraw = true;
 
+            Console.Clear();
             while (true)
             {
                 // пересчитываем размеры на случай изменения окна
@@ -140,7 +141,7 @@ namespace ConsoleTest.ConsoleVisualization
                 if (record.IsError) color = ConsoleColor.Red;
                 else if (record.IsWarning) color = ConsoleColor.Yellow;
                 
-                WriteClipped(idx, record.ToString(), width, color);
+                WriteFormated(idx, record.ToString(), width, color);
             }
 
             if (_commandResultBuffer != null)
@@ -153,7 +154,7 @@ namespace ConsoleTest.ConsoleVisualization
             DrawCommandLine(input, width);
         }
 
-        static void WriteClipped(int index, string? text, int width, ConsoleColor color)
+        static void WriteFormated(int index, string? text, int width, ConsoleColor color)
         {
             if (text == null) text = string.Empty;
             else text = string.Format("{0} - {1}", index, text);
@@ -161,18 +162,23 @@ namespace ConsoleTest.ConsoleVisualization
             var fg = Console.ForegroundColor;
             Console.ForegroundColor = color;
 
+            WriteClipped(text, width);
+
+            Console.ForegroundColor = fg;
+        }
+
+        static void WriteClipped(string text, int width)
+        {
             if (text.Length > width)
             {
-                Console.WriteLine(text.Substring(0, width - 1) + '…');
+                Console.WriteLine(text.Substring(0, width - 2) + '…');
             }
             else
             {
                 Console.Write(text);
-                if (text.Length < width) Console.Write(new string(' ', width - text.Length));
+                if (text.Length < width) Console.Write(new string(' ', width - text.Length - 1));
                 Console.WriteLine();
             }
-
-            Console.ForegroundColor = fg;
         }
         
         #region Status Bars
@@ -183,8 +189,7 @@ namespace ConsoleTest.ConsoleVisualization
             int percent = total == 0 ? 100 : (int)Math.Round((double)to * 100 / total);
 
             string status =
-                $" less — Lines {from}-{to} of {total}  ({percent}%)   Keys: ↑/↓ PgUp/PgDn Home/End";
-            int messageLength = status.Length;
+                $" less — Lines {from}-{to} of {total}  ({percent}%)   Keys: ↑/↓ PgUp/PgDn Home/End   {validCount}/{total}";
 
             // обрезаем/заполняем статус до ширины
             if (status.Length > width) status = status.Substring(0, width);
@@ -198,16 +203,9 @@ namespace ConsoleTest.ConsoleVisualization
             int statusRow = Math.Max(0, Console.WindowHeight - 1);
             Console.SetCursorPosition(0, statusRow);
             Console.Write(status);
-            DrawCounter(statusRow, messageLength + 3, total, validCount);
 
             Console.ForegroundColor = fg;
             Console.BackgroundColor = bg;
-        }
-
-        static void DrawCounter(int top, int left, int total, int validCount)
-        {
-            Console.SetCursorPosition(left, top);
-            Console.Write($"{validCount}/{total}");
         }
 
         static void DrawAcceptDeclineBar(int width)
@@ -268,7 +266,7 @@ namespace ConsoleTest.ConsoleVisualization
             
             Console.SetCursorPosition(0, Console.WindowHeight - 2);
             Console.Write(text);
-            if (text.Length < width) Console.Write(new string(' ', width - text.Length));
+            if (text.Length < width) Console.Write(new string(' ', width - text.Length) + Environment.NewLine);
             Console.SetCursorPosition(text.Length, Console.WindowHeight - 2);
         }
 
@@ -328,9 +326,10 @@ namespace ConsoleTest.ConsoleVisualization
             Console.SetCursorPosition(0, 0);
             var originFields = record.OriginFields is null ? "?" : string.Join(", ", record.OriginFields);
             var text = "Origin: " + originFields;
-            Console.WriteLine(text + new string(' ', Console.WindowWidth - text.Length));
+            WriteClipped(text, Console.WindowWidth);
+            
             text = "Parsed: " + record.ToString();
-            Console.WriteLine(text + new string(' ', Console.WindowWidth - text.Length));
+            WriteClipped(text, Console.WindowWidth);
 
             if (record.ValidationResults.Count != 0)
             {
@@ -346,10 +345,10 @@ namespace ConsoleTest.ConsoleVisualization
                     }
                     index++;
                     text = new string(' ', 8) + '\u251C' + vr; // u251C ├
-                    Console.WriteLine(text + new string(' ', Console.WindowWidth - text.Length));
+                    WriteClipped(text, Console.WindowWidth);
                 }
                 text = new string(' ', 8) + '\u2514' + lastLine;//record.ValidationResults.ElementAt(^1); // └
-                Console.WriteLine(text + new string(' ', Console.WindowWidth - text.Length));
+                WriteClipped(text, Console.WindowWidth);
             }
             if (newRecord != null)
                 Console.WriteLine("Fixed:  " + newRecord.ToString());

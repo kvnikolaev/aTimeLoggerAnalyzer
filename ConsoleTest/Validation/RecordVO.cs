@@ -29,6 +29,7 @@ namespace ConsoleTest.Validation
         public static IValidationObject Parse(string[]? fields)
         {
             var result = new RecordVO();
+            result.OriginFields = fields;
             if (fields == null || fields.Length != aTimeLoggerDataModel.RecoredHeaderFieldsCount)
                 return result;
 
@@ -45,7 +46,6 @@ namespace ConsoleTest.Validation
                 result.End = end;
             
             result.Comment = fields[4];
-            result.OriginFields = fields;
             return result;
         }
 
@@ -63,63 +63,6 @@ namespace ConsoleTest.Validation
         {
             return obj is RecordVO && Equals(obj as RecordVO);
         }
-
-        //public static IValidationObject Parse(string[]? fields)
-        //{
-        //    var result = new RecordVO();
-
-        //    if (fields == null)
-        //    {
-        //        result._validationResult.Add(new ValidationResult(EmptyFieldsChecker.StaticId, ValidationErrorLevel.Error, "Пустая запись"));
-        //        return result;
-        //    }
-
-        //    if (fields.Length != 5)
-        //    {
-        //        result._validationResult.Add(new ValidationResult(NumberOfFieldsChecker.StaticId, ValidationErrorLevel.Error, "Число полей не 5"));
-        //        return result;
-        //    }
-
-        //    if (!string.IsNullOrWhiteSpace(fields[0]))
-        //    {
-        //        result.Type = fields[0];
-        //    }
-        //    else
-        //    {
-        //        result._validationResult.Add(new ValidationResult(RecordTypeChecker.StaticId, ValidationErrorLevel.Error, "Не указан тип"));
-        //    }
-
-        //    if (TimeSpan.TryParse(fields[1], out TimeSpan duration))
-        //    {
-        //        result.Duration = duration;
-        //    }
-        //    else
-        //    {
-        //        result._validationResult.Add(new ValidationResult(RecordDurationChecker.StaticId, ValidationErrorLevel.Warning, "Не указана продолжительность"));
-        //    }
-
-        //    if (DateTime.TryParse(fields[2], out DateTime begin))
-        //    {
-        //        result.Begin = begin;
-        //    }
-        //    else
-        //    {
-        //        result._validationResult.Add(new ValidationResult(RecordBeginChecker.StaticId, ValidationErrorLevel.Error, "Отсутвует время начала"));
-        //    }
-
-        //    if (DateTime.TryParse(fields[3], out DateTime end))
-        //    {
-        //        result.End = end;
-        //    }
-        //    else
-        //    {
-        //        result._validationResult.Add(new ValidationResult(RecordEndChecker.StaticId, ValidationErrorLevel.Error, "Отсутствует время конца"));
-        //    }
-
-        //    result.Comment = fields[4];
-
-        //    return result;
-        //}
 
     }
 }

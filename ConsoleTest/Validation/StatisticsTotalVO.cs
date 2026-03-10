@@ -22,6 +22,7 @@ namespace ConsoleTest.Validation
         public static StatisticsTotalVO Parse(string[]? fields)
         {
             StatisticsTotalVO result = new StatisticsTotalVO();
+            result.OriginFields = fields;
             if (fields == null || fields.Length != aTimeLoggerDataModel.StatisticsHeaderFieldsCount)
                 return result;
 
@@ -33,7 +34,6 @@ namespace ConsoleTest.Validation
             if (double.TryParse(fields[2], out double percent))
                 result.Percent = percent;
 
-            result.OriginFields = fields;
             return result;
         }
 

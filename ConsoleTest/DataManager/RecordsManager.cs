@@ -67,7 +67,7 @@ namespace ConsoleTest.DataManager
         {
             var segment = Records[index].DataSegment;
             var separator = ',';
-            var fields = recordLine.Trim().Split(separator, StringSplitOptions.TrimEntries);
+            var fields = recordLine.Trim().Split(separator, aTimeLoggerDataModel.RecoredHeaderFieldsCount, StringSplitOptions.TrimEntries);
 
             var validationObject = _validationFactory.Parse(fields, segment);
             validationObject.Index = index;
