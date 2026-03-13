@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -11,7 +12,7 @@ using Microsoft.Data.Sqlite;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
-    internal class ActivityRepository : IActivityRepository<int>
+    internal class ActivityRepository : IActivityRepository<long>
     {
         private string _connectionString;
 
@@ -20,13 +21,12 @@ namespace aTimeLoggerDataStorage.SQLite
             _connectionString = connectionString;
         }
 
-        public int AddActivity(ActivityEntity activity)
+        public long AddActivity(ActivityEntity activity, DbConnection connection, DbTransaction transaction)
         {
-            using var connection = new SqliteConnection(_connectionString);
-            connection.Open();
-            var command = connection.CreateCommand();
-            command.CommandText = "INSERT INTO Activity (activity_type_id, duration, begin, end, description) " +
-                                  "VALUES (@type_id, @duration, @begin, @end, @descr);";
+            var sqlText = "INSERT INTO Activity (activity_type_id, duration, begin, end, description) " +
+                          "VALUES (@type_id, @duration, @begin, @end, @descr); " +
+                          "SELECT last_insert_rowid();";
+            var command = new SqliteCommand(sqlText, connection as SqliteConnection, transaction as SqliteTransaction);
             command.Parameters.AddRange(new[]
             {
                 new SqliteParameter("@type_id", activity.CategoryId),
@@ -35,11 +35,20 @@ namespace aTimeLoggerDataStorage.SQLite
                 new SqliteParameter("@end", activity.End),
                 new SqliteParameter("@descr", activity.Description)
             });
-            var id = command.ExecuteNonQuery();
+            var id = (long)command.ExecuteScalar();
             return id;
         }
 
-        public ActivityEntity EditActivity(int id, ActivityEntity activity)
+        public void AddBatchActivities(IEnumerable<ActivityEntity> activities, DbConnection connection, DbTransaction transaction)
+        {
+            var (sqlText, parameters) = SqliteCommandBuilder.BuildActivityBatchInsert(activities);
+            var command = new SqliteCommand(sqlText, connection as SqliteConnection, transaction as SqliteTransaction);
+            command.Parameters.AddRange(parameters);
+            var t = command.ExecuteNonQuery();
+            return ;
+        }
+
+        public ActivityEntity EditActivity(long id, ActivityEntity activity)
         {
             throw new NotImplementedException();
         }
@@ -65,11 +74,11 @@ namespace aTimeLoggerDataStorage.SQLite
                 {
                     var activity = new ActivityEntity
                     {
-                        Id = reader.GetInt32(0),
+                        Id = reader.GetInt64(0),
                         Begin = reader.GetDateTime(reader.GetOrdinal("begin")),
                         End = reader.GetDateTime(reader.GetOrdinal("end")),
                         Duration = TimeSpan.FromSeconds(reader.GetInt32(reader.GetOrdinal("duration"))),
-                        CategoryId = reader.GetInt32(reader.GetOrdinal("activity_type_id")),
+                        CategoryId = reader.GetInt64(reader.GetOrdinal("activity_type_id")),
                         Description = reader.GetString(reader.GetOrdinal("description")),
                     };
 
@@ -80,7 +89,7 @@ namespace aTimeLoggerDataStorage.SQLite
             }
         }
 
-        public int DeleteActivity(params int[] ids)
+        public int DeleteActivity(params long[] ids)
         {
             var paramNames = ids.Select((id, index) => "@act" + index).ToArray();
 
@@ -98,9 +107,5 @@ namespace aTimeLoggerDataStorage.SQLite
             return count;
         }
 
-        public bool DeleteActivity(int id)
-        {
-            throw new NotImplementedException();
-        }
     }
 }

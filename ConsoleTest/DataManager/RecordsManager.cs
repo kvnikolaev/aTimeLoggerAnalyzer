@@ -20,7 +20,7 @@ namespace ConsoleTest.DataManager
         private aTimeLoggerDataModel _dataModel;
         private ILogger _logger;
 
-        private IDbManager<int> _dbManager;
+        private IDbManager<long> _dbManager;
 
         public List<IValidationObject> Records => _dataModel.Records;
         
@@ -31,7 +31,7 @@ namespace ConsoleTest.DataManager
             _dataModel = new aTimeLoggerDataModel(recordsCapacity);
             _logger = Logger.GetLogger(typeof(RecordsManager));
 
-            _dbManager = SQLiteManager.CreateManager();
+            _dbManager = SQLiteManager.CreateManager(logger: Logger.GetLogger(typeof(SQLiteManager)));
         }
 
 
@@ -115,5 +115,10 @@ namespace ConsoleTest.DataManager
             _logger.LogInformation("Model save to data storage");
             return true;
         }
+
+        //public bool SaveDataModel_Batch()
+        //{
+        // 
+        //}
     }
 }

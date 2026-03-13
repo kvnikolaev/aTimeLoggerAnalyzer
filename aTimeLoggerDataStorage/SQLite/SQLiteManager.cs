@@ -9,10 +9,11 @@ using Microsoft.Data.Sqlite;
 using aTimeLoggerDataStorage.DTO;
 using aTimeLoggerDataStorage.DbEntities;
 using aTimeLoggerDataStorage.Common;
+using Microsoft.Extensions.Logging;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
-    public class SQLiteManager : IDbManager<int>//!!, IDisposable
+    public class SQLiteManager : IDbManager<long>//!!, IDisposable
     {
 
         #region Scripts
@@ -20,7 +21,7 @@ namespace aTimeLoggerDataStorage.SQLite
 "CREATE TABLE IF NOT EXISTS Activity_Type" +
 "(" +
 "	id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT UNIQUE, " +
-"	description TEXT NOT NULL" +
+"	description TEXT NOT NULL UNIQUE" +
 ");" +
 "CREATE TABLE IF NOT EXISTS Activity" +
 "(" +
@@ -86,20 +87,23 @@ namespace aTimeLoggerDataStorage.SQLite
         
         private string _connectionString = null!;
 
-        internal IActivityRepository<int> _activitiesManager { get; private set; }
-        internal ICategoryRepository<int> _categoriesManager { get; private set; }
-        internal IHeaderRepository<int> _headersManager { get; private set; }
+        internal IActivityRepository<long> _activitiesManager { get; private set; }
+        internal ICategoryRepository<long> _categoriesManager { get; private set; }
+        internal IHeaderRepository<long> _headersManager { get; private set; }
         //internal ITagRepository<int> _tagRepoistory { get; private set }
 
-        public static SQLiteManager CreateManager(string? dbName = null)
+        private ILogger? _logger;
+
+        public static SQLiteManager CreateManager(string? dbName = null, ILogger? logger = null)
         {
             var connectionString = "Data Source=" + (dbName ?? "aDefault.db");
-            var result = new SQLiteManager(connectionString, !File.Exists(dbName));
+            var result = new SQLiteManager(connectionString, !File.Exists(dbName), logger);
             return result;
         }
 
-        private SQLiteManager(string connectionString, bool createNewDb)
+        private SQLiteManager(string connectionString, bool createNewDb, ILogger? logger)
         {
+            _logger = logger;
             _connectionString = connectionString;
             if (createNewDb)
             {
@@ -115,28 +119,89 @@ namespace aTimeLoggerDataStorage.SQLite
             _headersManager = new HeadersRepository(_connectionString);
         }
 
-        public int AddActivity(ActivityDto activity)
+        public long AddActivity(ActivityDto activity)
         {
-            // begin transaction
-            var category = _categoriesManager.Categories.FirstOrDefault(x => x.Description == activity.Category /*, new CategoryEntity { }*/);
-            if (category == null)
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            try
             {
-                var id = _categoriesManager.AddCategory(new CategoryEntity { Description = activity.Category });
-                category = new CategoryEntity { Id = id, Description = activity.Category };
+                var category = _categoriesManager.Categories.FirstOrDefault(x => x.Description == activity.Category);
+                if (category == null)
+                {
+                    var id = _categoriesManager.AddCategory(new CategoryEntity { Description = activity.Category }, connection, transaction);
+                    category = new CategoryEntity { Id = id, Description = activity.Category };
+                }
+
+                var activityEntity = new ActivityEntity
+                {
+                    // id == null
+                    CategoryId = category.Id.Value,
+                    Begin = activity.Begin,
+                    End = activity.End,
+                    Duration = activity.Duration,
+                    Description = activity.Description
+                    // Tag == null
+                };
+                var actId = _activitiesManager.AddActivity(activityEntity, connection, transaction);
+                transaction.Commit();
+                return actId;
+            }
+            catch (SqliteException e)
+            {
+                _logger?.LogError(e, "Error adding activity:");
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+        public bool AddBatchActivities(IEnumerable<ActivityDto> activities)
+        {
+            List<ActivityEntity> activityEntities = new List<ActivityEntity>();
+
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open(); 
+            using var transaction = connection.BeginTransaction();
+            try
+            {
+                foreach (var activity in activities)
+                {
+                    var category = _categoriesManager.Categories.FirstOrDefault(x => x.Description == activity.Category);
+                    if (category == null)
+                    {
+                        var id = _categoriesManager.AddCategory(new CategoryEntity { Description = activity.Category }, connection, transaction);
+                        category = new CategoryEntity { Id = id, Description = activity.Category };
+                    }
+
+                    activityEntities.Add(new ActivityEntity()
+                    {
+                        // id == null
+                        CategoryId = category.Id.Value,
+                        Begin = activity.Begin,
+                        End = activity.End,
+                        Duration = activity.Duration,
+                        Description = activity.Description
+                        // Tag == null
+                    });
+                }
+
+                _activitiesManager.AddBatchActivities(activityEntities, connection, transaction);
+                transaction.Commit(); 
+                return true;
+            }
+            catch (SqliteException e)
+            {
+                _logger?.LogError(e, "Error adding batch activities:");
+                transaction.Rollback();
+                return false;
             }
 
-            var activityEntity = new ActivityEntity
-            {
-                // id == null
-                CategoryId = category.Id.Value,  
-                Begin = activity.Begin,
-                End = activity.End,
-                Duration = activity.Duration,
-                Description = activity.Description 
-                // Tag == null
-            };
-            var actId = _activitiesManager.AddActivity(activityEntity);
-            return actId;
+
+        }
+
+        public void RemoveEverything()
+        {
+            throw new NotImplementedException();
         }
 
         public IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end)
@@ -145,7 +210,7 @@ namespace aTimeLoggerDataStorage.SQLite
             return activityEntities.EntitiesToDto(_categoriesManager.Categories);
         }
 
-        public int DeleteActivity(params int[] ids)
+        public int DeleteActivity(params long[] ids)
         {
             return _activitiesManager.DeleteActivity(ids);
         }

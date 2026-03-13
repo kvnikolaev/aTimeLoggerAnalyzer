@@ -8,7 +8,7 @@ namespace aTimeLoggerDataStorage.DbEntities
 {
     internal readonly record struct TagEntity
     {
-        public int Id { get; init; }
+        public long Id { get; init; }
         public string Tag { get; init; }
     }
 }

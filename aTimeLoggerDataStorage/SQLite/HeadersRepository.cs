@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
-    internal class HeadersRepository : IHeaderRepository<int>
+    internal class HeadersRepository : IHeaderRepository<long>
     {
         private string _connectionString;
         public HeadersRepository(string connectionString)

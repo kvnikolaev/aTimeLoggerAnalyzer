@@ -9,9 +9,12 @@ namespace aTimeLoggerDataStorage
 {
     public interface IDbManager<TRowId>
     {
-        //void OnStart(); //!! нужно ли в интерфейсе
 
         TRowId AddActivity(ActivityDto activity);
+
+        bool AddBatchActivities(IEnumerable<ActivityDto> activities);
+
+        void RemoveEverything();
 
         IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end);
 

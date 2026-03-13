@@ -11,6 +11,7 @@ namespace aTimeLoggerDataStorageTests
     public class SQLiteManager_IntegrationTest
     {
         private string dbName = "aTest.db";
+        private string testCategory = "TestCategory";
         private DateTime fixedTime = DateTime.Now;
         
         [SetUp]
@@ -85,7 +86,7 @@ namespace aTimeLoggerDataStorageTests
             var dbManager = SQLiteManager.CreateManager(dbName);
 
             var activityDto = new ActivityDto 
-            { Category = "TestCategory", Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Test comment\n123" };
+            { Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Test comment\n123" };
 
             dbManager.AddActivity(activityDto);
             //dbManager.Dispose;
@@ -120,12 +121,6 @@ namespace aTimeLoggerDataStorageTests
                 a.Description == b.Description;
         }
 
-        [Test, Order(45)]
-        public void CheckingCategoryList()
-        {
-
-        }
-
         [Test, Order(50)]
         public void AddingActivity_CheckingByManager()
         {
@@ -133,12 +128,12 @@ namespace aTimeLoggerDataStorageTests
 
             var fixedTime = DateTime.Now;
             var activityDto1 = new ActivityDto
-            { Category = "TestCategory", Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Added for checking manager" };
-            int id1 = dbManager.AddActivity(activityDto1);
+            { Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Added for checking manager" };
+            long id1 = dbManager.AddActivity(activityDto1);
 
             var activityDto2 = new ActivityDto
-            { Category = "TestCategory", Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Added for checking manager x2" };
-            int id2 = dbManager.AddActivity(activityDto2);
+            { Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Added for checking manager x2" };
+            long id2 = dbManager.AddActivity(activityDto2);
 
             var activities = dbManager.GetActivities(fixedTime.AddMinutes(-17), fixedTime.AddMinutes(1));
             activities.Count().Should().Be(3);
@@ -147,20 +142,50 @@ namespace aTimeLoggerDataStorageTests
         }
 
         [Test, Order(60)]
-        public void CheckingCategoryList_AfterAddingNewCategory()
+        public void CheckingCategories_AfterAddingNewCategory()
         {
             var dbManager = SQLiteManager.CreateManager(dbName);
             var categories1 = dbManager.GetCategories();
 
             var fixedTime = DateTime.Now;
             var activityDto1 = new ActivityDto
-            { Category = "New_TestCategory", Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Added for checking category list" };
-            int id1 = dbManager.AddActivity(activityDto1);
+            { Category = "New_TestCategory", Duration = TimeSpan.FromMinutes(10), End = fixedTime, Begin = fixedTime.AddMinutes(-10), Description = "Added for checking category list" };
+            long id1 = dbManager.AddActivity(activityDto1);
 
+            var addedActivity = dbManager.GetActivities(fixedTime.AddMinutes(-11), fixedTime.AddMinutes(-9));
             var categories2 = dbManager.GetCategories();
 
+            ActivitiesAreEquals(activityDto1, addedActivity.Single()).Should().BeTrue();
             categories2.Count().Should().Be(categories1.Count() + 1);
             categories2.Single(x => x == categories1.First());
+        }
+
+        [Test, Order(65)]
+        public void AddingBatchActivities()
+        {
+            var dbManager = SQLiteManager.CreateManager(dbName);
+            ActivityDto[] acts = new[]
+            {
+                new ActivityDto  {Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime.AddMinutes(-40), Begin = fixedTime.AddMinutes(-56), Description = "Batch Adding #1"},
+                new ActivityDto  {Category = "BatchCategory_1", Duration = TimeSpan.FromMinutes(16), End = fixedTime.AddMinutes(-40), Begin = fixedTime.AddMinutes(-56), Description = "Batch Adding #2"},
+                new ActivityDto  {Category = "BatchCategory_2", Duration = TimeSpan.FromMinutes(16), End = fixedTime.AddMinutes(-40), Begin = fixedTime.AddMinutes(-56), Description = "Batch Adding #3"},
+            };
+
+            var result = dbManager.AddBatchActivities(acts);
+            var addedActs = dbManager.GetActivities(fixedTime.AddMinutes(-57), fixedTime.AddMinutes(-55)).ToArray();
+
+            addedActs.Length.Should().Be(acts.Length);
+            for (int i = 0; i < addedActs.Length; i++)
+            {
+                ActivitiesAreEquals(addedActs[i], acts[i]).Should().BeTrue();
+            }
+            dbManager.GetCategories().Should().Contain(new[] { "BatchCategory_1", "BatchCategory_2" });
+        }
+
+        [Test, Order(66)]
+        public void CheckingCategoryList()
+        {
+
         }
 
         [Test, Order(70)]

@@ -8,8 +8,8 @@ namespace aTimeLoggerDataStorage.DbEntities
 {
     internal record ActivityEntity
     {
-        public int? Id { get; init; }
-        public required int CategoryId { get; init; }
+        public long? Id { get; init; }
+        public required long CategoryId { get; init; }
         //public CategoryEntity Category { get; init; }
         public required TimeSpan Duration { get; init; }
         public required DateTime Begin { get; init; }
