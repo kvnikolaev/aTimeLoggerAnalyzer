@@ -25,7 +25,7 @@ namespace ConsoleApp1
     {
         public static void Main(string[] args)
         {
-            var bd = SQLiteManager.CreateManager();
+            var bd = SQLiteManager.CreateNewInstance();
 
             bd.AddActivity(new ActivityDto { Category = "SomeCategory", Begin = DateTime.Now, End = DateTime.Now.AddMinutes(-15), Duration = TimeSpan.FromMinutes(15), Description = "SomeComment" });
         }

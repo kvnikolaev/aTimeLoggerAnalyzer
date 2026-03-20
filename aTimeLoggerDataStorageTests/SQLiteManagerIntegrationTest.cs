@@ -27,7 +27,7 @@ namespace aTimeLoggerDataStorageTests
             if (File.Exists(dbName))
                 File.Delete(dbName);
 
-            SQLiteManager.CreateManager(dbName);
+            SQLiteManager.CreateNewInstance(dbName);
             File.Exists(dbName).Should().Be(true);
         }
 
@@ -83,7 +83,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(40)]
         public void AddingActivity_CheckingByRequest()
         {
-            var dbManager = SQLiteManager.CreateManager(dbName);
+            var dbManager = SQLiteManager.CreateNewInstance(dbName);
 
             var activityDto = new ActivityDto 
             { Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Test comment\n123" };
@@ -124,7 +124,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(50)]
         public void AddingActivity_CheckingByManager()
         {
-            var dbManager = SQLiteManager.CreateManager(dbName);
+            var dbManager = SQLiteManager.CreateNewInstance(dbName);
 
             var fixedTime = DateTime.Now;
             var activityDto1 = new ActivityDto
@@ -144,7 +144,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(60)]
         public void CheckingCategories_AfterAddingNewCategory()
         {
-            var dbManager = SQLiteManager.CreateManager(dbName);
+            var dbManager = SQLiteManager.CreateNewInstance(dbName);
             var categories1 = dbManager.GetCategories();
 
             var fixedTime = DateTime.Now;
@@ -163,7 +163,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(65)]
         public void AddingBatchActivities()
         {
-            var dbManager = SQLiteManager.CreateManager(dbName);
+            var dbManager = SQLiteManager.CreateNewInstance(dbName);
             ActivityDto[] acts = new[]
             {
                 new ActivityDto  {Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime.AddMinutes(-40), Begin = fixedTime.AddMinutes(-56), Description = "Batch Adding #1"},
@@ -191,7 +191,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(70)]
         public void DeleteActivities()
         {
-            var dbManager = SQLiteManager.CreateManager(dbName);
+            var dbManager = SQLiteManager.CreateNewInstance(dbName);
 
             var count = dbManager.DeleteActivity(1, 2, 3);
 
@@ -227,7 +227,7 @@ namespace aTimeLoggerDataStorageTests
         {
             string[] aHeaders = new[] { "Заголовок1", "Заголовок2" };
             string[] sHeaders = new[] { "Стат1", "Стат2", "Стат3" };
-            var dataManager = SQLiteManager.CreateManager(dbName);
+            var dataManager = SQLiteManager.CreateNewInstance(dbName);
 
             dataManager.SetHeaders(
                 new HeadersDto

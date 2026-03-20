@@ -14,16 +14,16 @@ namespace aTimeLoggerDataStorage
 
         bool AddBatchActivities(IEnumerable<ActivityDto> activities);
 
-        void RemoveEverything();
-
         IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end);
 
         int DeleteActivity(params TRowId[] ids);
 
         IEnumerable<string> GetCategories();
 
-        void SetHeaders(HeadersDto headers);
+        bool SetHeaders(HeadersDto headers);
 
         HeadersDto GetHeaders();
+
+        bool Clear();
     }
 }

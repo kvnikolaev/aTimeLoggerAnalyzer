@@ -11,15 +11,11 @@ namespace aTimeLoggerDataStorage.SQLite
 {
     internal class CategoryRepository : ICategoryRepository<long>
     {
-        private Lazy<IEnumerable<CategoryEntity>> _categories = null!;
-        public IEnumerable<CategoryEntity> Categories => _categories.Value;
-
         private string _connectionString;
 
         public CategoryRepository(string connectionString)
         {
             _connectionString = connectionString;
-            ReloadCategories();
         }
 
         /// <summary>
@@ -31,31 +27,40 @@ namespace aTimeLoggerDataStorage.SQLite
         {
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
-            var command = connection.CreateCommand();
-            command.CommandText = "INSERT INTO Activity_Type (description) VALUES (@descr); SELECT last_insert_rowid();";
-            command.Parameters.Add(new SqliteParameter("@descr", category.Description));
-            var id = (long)command.ExecuteScalar();
-            ReloadCategories();
-            return id;
+            return AddCategory(category, connection, null);
         }
 
-        public long AddCategory(CategoryEntity category, DbConnection connection, DbTransaction transaction)
+        public long AddCategory(CategoryEntity category, DbConnection connection, DbTransaction? transaction)
         {
+            var sqliteCon = connection as SqliteConnection; 
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
             var sqlText = "INSERT INTO Activity_Type (description) VALUES (@descr); SELECT last_insert_rowid();";
-            var command = new SqliteCommand(sqlText, connection as SqliteConnection, transaction as SqliteTransaction);
+            var command = new SqliteCommand(sqlText, sqliteCon, sqliteTra);
             command.Parameters.Add(new SqliteParameter("@descr", category.Description));
             var id = (long)command.ExecuteScalar();
-            ReloadCategories();
             return id;
         }
 
         public IEnumerable<CategoryEntity> GetCategories()
         {
-            List<CategoryEntity> result = new List<CategoryEntity>();
-            
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
-            var command = connection.CreateCommand();
+            return GetCategories(connection, null);
+        }
+
+        public IEnumerable<CategoryEntity> GetCategories(DbConnection connection, DbTransaction? transaction)
+        {
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
+            List<CategoryEntity> result = new List<CategoryEntity>();
+
+            var command = new SqliteCommand(null, connection as SqliteConnection, transaction as SqliteTransaction);
             command.CommandText = "SELECT * FROM Activity_Type;";
             var reader = command.ExecuteReader();
             
@@ -70,9 +75,16 @@ namespace aTimeLoggerDataStorage.SQLite
             return result;
         }
 
-        public void ReloadCategories()
+        public void Clear(DbConnection connection, DbTransaction transaction)
         {
-            _categories = new Lazy<IEnumerable<CategoryEntity>>(GetCategories);
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
+            var command = new SqliteCommand(null, connection as SqliteConnection, transaction as SqliteTransaction);
+            command.CommandText = "DELETE FROM Activity_Type;";
+            command.ExecuteNonQuery();
         }
 
     }

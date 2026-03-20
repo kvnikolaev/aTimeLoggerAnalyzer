@@ -14,8 +14,9 @@ namespace aTimeLoggerDataStorage
         void AddBatchActivities(IEnumerable<ActivityEntity> activities, DbConnection connection, DbTransaction transaction);
         ActivityEntity EditActivity(TRowId id, ActivityEntity activity);
         int DeleteActivity(params TRowId[] ids);
+        void Clear(DbConnection connection, DbTransaction transaction);
 
-        IEnumerable<ActivityEntity> GetActivities(DateTime begin, DateTime end);
+        IEnumerable<ActivityEntity> GetActivities(DateTime begin, DateTime end, DbConnection connection, DbTransaction transaction);
         //IEnumerable<ActivityEntity> GetActivities(ActivityCategoryEntity category);
         //IEnumerable<ActivityEntity> GetActivities(Filter filter);
     }

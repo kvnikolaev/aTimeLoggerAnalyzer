@@ -18,9 +18,9 @@ namespace ConsoleTest.DataManager
         private IRecordsReaderManager _recordsReader;
         private ValidationObjectFactory _validationFactory;
         private aTimeLoggerDataModel _dataModel;
-        private ILogger _logger;
-
         private IDbManager<long> _dbManager;
+
+        private ILogger _logger;
 
         public List<IValidationObject> Records => _dataModel.Records;
         
@@ -31,7 +31,7 @@ namespace ConsoleTest.DataManager
             _dataModel = new aTimeLoggerDataModel(recordsCapacity);
             _logger = Logger.GetLogger(typeof(RecordsManager));
 
-            _dbManager = SQLiteManager.CreateManager(logger: Logger.GetLogger(typeof(SQLiteManager)));
+            _dbManager = SQLiteManager.CreateNewInstance(logger: Logger.GetLogger(typeof(SQLiteManager)));
         }
 
 
@@ -91,34 +91,77 @@ namespace ConsoleTest.DataManager
             _modified.Clear();
         }
 
+        const int _batchSize = 500;
+        const int maxRertry = 3;
         public bool SaveDataModel()
         {
+            List<ActivityDto> batch = new List<ActivityDto>(_batchSize);
             HeadersDto headers = new HeadersDto();
             foreach (var record in Records)
             {
-                switch (record.DataSegment)
-                {
-                    case DataSegment.Records:
-                        var activityDto = ((RecordVO)record).ToDto();
-                        _dbManager.AddActivity(activityDto);
-                        break;
-                    case DataSegment.RecordsHeader:
-                        headers.ActivityHeaders = record.GetDataFieldStrings();
-                        break;
-                    case DataSegment.StatisticsHeader:
-                        headers.StatisticsHeaders = record.GetDataFieldStrings();
-                        break;
+                if (record.DataSegment == DataSegment.RecordsHeader)
+                { 
+                    headers.ActivityHeaders = record.GetDataFieldStrings();
+                    continue;
                 }
+                if (record.DataSegment == DataSegment.StatisticsHeader)
+                {
+                    headers.StatisticsHeaders = record.GetDataFieldStrings();
+                    continue;
+                }
+                if (record.DataSegment != DataSegment.Records) 
+                    continue;
+                
+                batch.Add(record.ToDto());
+
+                if (batch.Count >= _batchSize)
+                {
+                    ProcessWriteToDb(() => _dbManager.AddBatchActivities(batch), maxRertry);
+                    batch.Clear();
+                }
+
+            }
+            if (batch.Count > 0)
+            {
+                ProcessWriteToDb(() => _dbManager.AddBatchActivities(batch), maxRertry);
             }
 
-            _dbManager.SetHeaders(headers);
-            _logger.LogInformation("Model save to data storage");
+            ProcessWriteToDb(() => _dbManager.SetHeaders(headers), maxRertry);
+
+            _logger.LogInformation("Model saved to data storage");
             return true;
         }
 
-        //public bool SaveDataModel_Batch()
-        //{
-        // 
-        //}
+        private void ProcessWriteToDb(Func<bool> accessToDb, int retryCount) 
+        {
+            if (retryCount < 1) throw new ArgumentException();
+
+            int count = 0;
+            while (count < retryCount)
+            {
+                count++;
+
+                try
+                {
+                    if (accessToDb())
+                        return;
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, $"Exception while working with the database, retry: {count}.");
+                    if (count == retryCount)
+                    {
+                        _dbManager.Clear();
+                        throw;
+                    }
+                }
+            }
+
+            _logger.LogError("Exceeded max number of retry. Data base will be cleared.");
+            _dbManager.Clear();
+            throw new InvalidOperationException("Exceeded max number of retry.");
+        }
+
+        
     }
 }

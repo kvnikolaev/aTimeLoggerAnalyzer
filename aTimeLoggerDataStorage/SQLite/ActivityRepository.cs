@@ -23,6 +23,11 @@ namespace aTimeLoggerDataStorage.SQLite
 
         public long AddActivity(ActivityEntity activity, DbConnection connection, DbTransaction transaction)
         {
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
             var sqlText = "INSERT INTO Activity (activity_type_id, duration, begin, end, description) " +
                           "VALUES (@type_id, @duration, @begin, @end, @descr); " +
                           "SELECT last_insert_rowid();";
@@ -41,6 +46,11 @@ namespace aTimeLoggerDataStorage.SQLite
 
         public void AddBatchActivities(IEnumerable<ActivityEntity> activities, DbConnection connection, DbTransaction transaction)
         {
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
             var (sqlText, parameters) = SqliteCommandBuilder.BuildActivityBatchInsert(activities);
             var command = new SqliteCommand(sqlText, connection as SqliteConnection, transaction as SqliteTransaction);
             command.Parameters.AddRange(parameters);
@@ -53,11 +63,14 @@ namespace aTimeLoggerDataStorage.SQLite
             throw new NotImplementedException();
         }
 
-        public IEnumerable<ActivityEntity> GetActivities(DateTime begin, DateTime end)
+        public IEnumerable<ActivityEntity> GetActivities(DateTime begin, DateTime end, DbConnection connection, DbTransaction transaction)
         {
-            using var connection = new SqliteConnection(_connectionString);
-            connection.Open();
-            var command = connection.CreateCommand();
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
+            var command = new SqliteCommand(null, sqliteCon, sqliteTra);
             command.CommandText = "SELECT * FROM Activity " +
                                   "WHERE datetime(begin) >= datetime(@begin) AND datetime(begin) <= datetime(@end) AND is_deleted != 1";
             Trace.WriteLine(DateTime.SpecifyKind(begin, DateTimeKind.Unspecified).ToString("O"));
@@ -107,5 +120,16 @@ namespace aTimeLoggerDataStorage.SQLite
             return count;
         }
 
+        public void Clear(DbConnection connection, DbTransaction transaction)
+        {
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
+            var command = new SqliteCommand(null, connection as SqliteConnection, transaction as SqliteTransaction);
+            command.CommandText = "DELETE FROM Activity;";
+            command.ExecuteNonQuery();
+        }
     }
 }

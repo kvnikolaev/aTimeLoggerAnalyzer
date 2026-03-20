@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -62,6 +63,18 @@ namespace aTimeLoggerDataStorage.SQLite
             }
 
             return result;
+        }
+
+        public void Clear(DbConnection connection, DbTransaction transaction)
+        {
+            var sqliteCon = connection as SqliteConnection;
+            var sqliteTra = transaction as SqliteTransaction;
+            if (sqliteCon == null || sqliteTra == null)
+                throw new InvalidOperationException("Invalid connection type.");
+
+            var command = new SqliteCommand(null, connection as SqliteConnection, transaction as SqliteTransaction);
+            command.CommandText = "DELETE FROM Headers;";
+            command.ExecuteNonQuery();
         }
     }
 }

@@ -11,11 +11,11 @@ namespace ConsoleTest.DataManager
 {
     internal static class ToDtoConverter
     {
-        public static ActivityDto? ToDto(this IValidationObject validationObject)
+        public static ActivityDto ToDto(this IValidationObject validationObject)
             => validationObject.DataSegment switch
             {
                 DataSegment.Records => ((RecordVO)validationObject).ToDto(),
-                _ => null
+                _ => throw new ArgumentException("Unknown record Data Segment")
             };
        
 

@@ -71,13 +71,8 @@ namespace aTimeLoggerDataStorage.SQLite
 "INSERT INTO Headers VALUES ('Activity', NULL), ('Statistics', NULL);" +
 "CREATE VIEW IF NOT EXISTS Statistics AS" +
 "	SELECT Activity_Type.description AS activity_type," +
-"		SUM(Activity.duration) AS duration," +
-"		ROUND(" +
-"		(" +
-"		SELECT SUM(Activity.duration)" +
-"		FROM Activity" +
-"		)" +
-"		/SUM(Activity.duration) * 100) AS percent" +
+"		sum(Activity.duration) AS duration," +
+"		sum(Activity.duration)  * 100.00 / (SELECT sum(Activity.duration) FROM Activity) AS percent" +
 "	FROM Activity" +
 "	INNER JOIN Activity_Type ON Activity_Type.id = Activity.activity_type_id" +
 "	GROUP BY Activity.activity_type_id" +
@@ -94,20 +89,23 @@ namespace aTimeLoggerDataStorage.SQLite
 
         private ILogger? _logger;
 
-        public static SQLiteManager CreateManager(string? dbName = null, ILogger? logger = null)
+        public static SQLiteManager CreateNewInstance(string? dbName = null, ILogger? logger = null)
         {
-            var connectionString = "Data Source=" + (dbName ?? "aDefault.db");
-            var result = new SQLiteManager(connectionString, !File.Exists(dbName), logger);
+            dbName ??= "aDefault.db";
+            var connectionString = "Data Source=" + dbName;
+            if (File.Exists(dbName))
+                File.Delete(dbName);
+            var result = new SQLiteManager(connectionString, logger);
             return result;
         }
 
-        private SQLiteManager(string connectionString, bool createNewDb, ILogger? logger)
+        private SQLiteManager(string connectionString, ILogger? logger)
         {
             _logger = logger;
             _connectionString = connectionString;
-            if (createNewDb)
+
+            using (var connection = new SqliteConnection(_connectionString))
             {
-                using var connection = new SqliteConnection(_connectionString);
                 connection.Open();
                 var command = connection.CreateCommand();
                 command.CommandText = _createScript;
@@ -126,7 +124,7 @@ namespace aTimeLoggerDataStorage.SQLite
             using var transaction = connection.BeginTransaction();
             try
             {
-                var category = _categoriesManager.Categories.FirstOrDefault(x => x.Description == activity.Category);
+                var category = _categoriesManager.GetCategories(connection, transaction).FirstOrDefault(x => x.Description == activity.Category);
                 if (category == null)
                 {
                     var id = _categoriesManager.AddCategory(new CategoryEntity { Description = activity.Category }, connection, transaction);
@@ -147,7 +145,7 @@ namespace aTimeLoggerDataStorage.SQLite
                 transaction.Commit();
                 return actId;
             }
-            catch (SqliteException e)
+            catch (Exception e)
             {
                 _logger?.LogError(e, "Error adding activity:");
                 transaction.Rollback();
@@ -166,7 +164,7 @@ namespace aTimeLoggerDataStorage.SQLite
             {
                 foreach (var activity in activities)
                 {
-                    var category = _categoriesManager.Categories.FirstOrDefault(x => x.Description == activity.Category);
+                    var category = _categoriesManager.GetCategories(connection, transaction).FirstOrDefault(x => x.Description == activity.Category);
                     if (category == null)
                     {
                         var id = _categoriesManager.AddCategory(new CategoryEntity { Description = activity.Category }, connection, transaction);
@@ -189,25 +187,30 @@ namespace aTimeLoggerDataStorage.SQLite
                 transaction.Commit(); 
                 return true;
             }
-            catch (SqliteException e)
+            catch (Exception e)
             {
                 _logger?.LogError(e, "Error adding batch activities:");
                 transaction.Rollback();
                 return false;
             }
-
-
-        }
-
-        public void RemoveEverything()
-        {
-            throw new NotImplementedException();
         }
 
         public IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end)
         {
-            var activityEntities = _activitiesManager.GetActivities(begin, end);
-            return activityEntities.EntitiesToDto(_categoriesManager.Categories);
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            try
+            {
+                var activityEntities = _activitiesManager.GetActivities(begin, end, connection, transaction);
+                return activityEntities.EntitiesToDto(_categoriesManager.GetCategories(connection, transaction));
+            }
+            catch(Exception e)
+            {
+                _logger?.LogError(e, $"Exception while getting activities from {begin} to {end}.");
+                transaction.Rollback();
+                throw;
+            }
         }
 
         public int DeleteActivity(params long[] ids)
@@ -217,12 +220,13 @@ namespace aTimeLoggerDataStorage.SQLite
 
         public IEnumerable<string> GetCategories()
         {
-            return _categoriesManager.Categories.Select(x => x.Description);
+            return _categoriesManager.GetCategories().Select(x => x.Description);
         }
 
-        public void SetHeaders(HeadersDto headers)
+        public bool SetHeaders(HeadersDto headers)
         {
             _headersManager.SetHeaders(headers.ActivityHeaders , headers.StatisticsHeaders);
+            return true;
         }
 
         public HeadersDto GetHeaders()
@@ -230,6 +234,27 @@ namespace aTimeLoggerDataStorage.SQLite
             HeadersDto result = new HeadersDto();
             (result.ActivityHeaders, result.StatisticsHeaders) =_headersManager.GetHeaders();
             return result;
+        }
+
+        public bool Clear()
+        {
+            var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            try
+            {
+                _categoriesManager.Clear(connection, transaction);
+                _activitiesManager.Clear(connection, transaction);
+                _headersManager.Clear(connection, transaction);
+                transaction.Commit();
+                return true;
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e, "Exception while clearing Db:");
+                transaction.Rollback();
+                return false;
+            }
         }
     }
 }
