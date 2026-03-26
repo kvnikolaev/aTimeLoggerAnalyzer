@@ -22,7 +22,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
 
         public static string CallName => "save";
 
-        public CommandResult Execute(string[] args)
+        public CommandResult Execute(string[] args, IProgress<int>? progress)
         {
             if (_enviroment.RecordsManager.Records.Any(r => r.IsError))
                 return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Не возможно сохранить, есть записи с ошибками." };
@@ -37,7 +37,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
                 else
                     return new CommandResult { ExitCode = ExitCode.Canceled };
 
-            var saveResult = _enviroment.RecordsManager.SaveDataModel();
+            var saveResult = _enviroment.RecordsManager.SaveDataModel(progress);
             if (saveResult == true) return new CommandResult { ExitCode = ExitCode.Done, VisualMessage = "Записи сохранены." };
             else return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Неудалось сохранить записи." };
         }

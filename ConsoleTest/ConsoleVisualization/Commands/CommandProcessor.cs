@@ -31,6 +31,35 @@ namespace ConsoleTest.ConsoleVisualization.Commands
 
         public CommandProcessor(RecordsManager recordsManager, ConsoleVisualizer visualizer) : this((recordsManager, visualizer)) { }
 
+        public Task<CommandResult> ExecuteCommandAsync(string commandName, string[] args, IProgress<int> progress)
+        {
+            return Task.Run<CommandResult>(() =>
+            {
+                if (_commands.TryGetValue(commandName, out var command))
+                {
+                    try
+                    {
+                        _logger.LogInformation("Run command '{0}'{1}", commandName, args.Length != 0 ? (" with params: " + string.Join(", ", args)) : "");
+                        var result = command.Execute(args, progress);
+                        _logger.LogInformation("Command '{0}' executed successfully, with exit code {1}.", commandName, Enum.GetName<ExitCode>(result.ExitCode));
+
+                        return result;
+                    }
+                    catch (Exception e) when ((e is ArgumentException or InvalidOperationException) &&
+                        LogError(e, $"Error executing command {commandName}:"))
+                    {
+                        return new CommandResult { ExitCode = ExitCode.Fail, Exception = e };
+                    }
+                    catch (Exception e) when (e is DbException &&
+                        LogError(e, "Error with database:"))
+                    {
+                        return new CommandResult { ExitCode = ExitCode.Fail, Exception = e };
+                    }
+                }
+                else
+                    return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Команда не найдена" };
+            });
+        }
 
         public CommandResult ExecuteCommand(string commandName, string[] args)
         {

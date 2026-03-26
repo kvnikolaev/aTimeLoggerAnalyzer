@@ -33,7 +33,7 @@ namespace ConsoleTest.ConsoleVisualization
              */
         }
 
-        private void RunLess(IList<IValidationObject> records)
+        private async void RunLess(IList<IValidationObject> records)
         {
             if (records == null) throw new ArgumentNullException(nameof(records));
 
@@ -106,7 +106,12 @@ namespace ConsoleTest.ConsoleVisualization
                         if (!string.IsNullOrWhiteSpace(inputBuffer.ToString()))
                         {
                             var words = inputBuffer.ToString().Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                            _commandResultBuffer = _commandProcessor.ExecuteCommand(words[0], words[1..]);
+
+                            var progressMonitor = new Progress<int>(p =>
+                            {
+                                Console.WriteLine($"Progress: {p}%");
+                            });
+                            _commandResultBuffer = await _commandProcessor.ExecuteCommandAsync(words[0], words[1..], progress: progressMonitor);
                         }
 
                         inputBuffer.Clear();

@@ -21,7 +21,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
         }
         public static string CallName => "edit";
 
-        public CommandResult Execute(string[] args)
+        public CommandResult Execute(string[] args, IProgress<int> progress)
         {
             if (args.Length == 0)
                 return new CommandResult { ExitCode = ExitCode.Fail, VisualMessage = "Не указан параметр" };

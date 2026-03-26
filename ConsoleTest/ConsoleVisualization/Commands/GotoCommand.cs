@@ -10,7 +10,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
     {
         public string Name => throw new NotImplementedException();
 
-        public CommandResult Execute(string[] args)
+        public CommandResult Execute(string[] args, IProgress<int> progress)
         {
             throw new NotImplementedException();
         }

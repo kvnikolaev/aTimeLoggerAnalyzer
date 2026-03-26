@@ -93,9 +93,11 @@ namespace ConsoleTest.DataManager
 
         const int _batchSize = 500;
         const int maxRertry = 3;
-        public bool SaveDataModel()
+        public bool SaveDataModel(IProgress<int>? progress = null)
         {
             List<ActivityDto> batch = new List<ActivityDto>(_batchSize);
+            int all = Records.Count;
+            int done = 0;
             HeadersDto headers = new HeadersDto();
             foreach (var record in Records)
             {
@@ -118,6 +120,9 @@ namespace ConsoleTest.DataManager
                 {
                     ProcessWriteToDb(() => _dbManager.AddBatchActivities(batch), maxRertry);
                     batch.Clear();
+
+                    done += _batchSize;
+                    progress?.Report((done * 100) / all);
                 }
 
             }

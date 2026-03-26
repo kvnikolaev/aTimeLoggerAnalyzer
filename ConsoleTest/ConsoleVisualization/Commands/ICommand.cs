@@ -8,6 +8,6 @@ namespace ConsoleTest.ConsoleVisualization.Commands
 {
     internal interface ICommand
     {
-        CommandResult Execute(string[] args);
+        CommandResult Execute(string[] args, IProgress<int>? progress = null);
     }
 }

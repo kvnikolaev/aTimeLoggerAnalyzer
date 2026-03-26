@@ -2,6 +2,7 @@
 
 using ConsoleTest.DataManager;
 using ConsoleTest.ConsoleVisualization;
+using Nito.AsyncEx;
 
 namespace ConsoleTest
 {
@@ -16,24 +17,28 @@ namespace ConsoleTest
         }
         static void Main(string[] args)
         {
-            _logger = Logger.GetLogger(typeof(Program));
-            using var scope = _logger.BeginScope(MyExecutionContext.InvocationIdHex);
-            AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+            AsyncContext.Run(() =>
+            {
 
-            if (args.Length < 1)
-                ErrorExit("Missing required argument 1");
-            var fileName = args[0];
-            if (!File.Exists(fileName))
-                ErrorExit("File not found");
+                _logger = Logger.GetLogger(typeof(Program));
+                using var scope = _logger.BeginScope(MyExecutionContext.InvocationIdHex);
+                AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
 
-            using StreamReader streamReader = new StreamReader(fileName);
+                if (args.Length < 1)
+                    ErrorExit("Missing required argument 1");
+                var fileName = args[0];
+                if (!File.Exists(fileName))
+                    ErrorExit("File not found");
 
-            RecordsManager recordsManager = new RecordsManager(streamReader);
+                using StreamReader streamReader = new StreamReader(fileName);
 
-            recordsManager.ReadRecords();
+                RecordsManager recordsManager = new RecordsManager(streamReader);
 
-            ConsoleVisualizer consoleVisualizer = new ConsoleVisualizer();
-            consoleVisualizer.Activate(recordsManager);
+                recordsManager.ReadRecords();
+
+                ConsoleVisualizer consoleVisualizer = new ConsoleVisualizer();
+                consoleVisualizer.Activate(recordsManager);
+            });
         }
 
         private static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)

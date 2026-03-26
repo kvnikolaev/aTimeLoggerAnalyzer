@@ -23,7 +23,7 @@ namespace ConsoleTest.ConsoleVisualization.Commands
         }
         
         
-        public CommandResult Execute(string[] args)
+        public CommandResult Execute(string[] args, IProgress<int>? progress)
         {
             if (args.Length == 0)
             {
