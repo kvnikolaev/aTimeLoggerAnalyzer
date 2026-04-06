@@ -78,7 +78,7 @@ namespace aTimeLoggerDataStorage.SQLite
             command.Parameters.AddRange(new[]
             {
                 new SqliteParameter("@begin", DateTime.SpecifyKind(begin, DateTimeKind.Unspecified).ToString("O")),
-                new SqliteParameter("@end", DateTime.SpecifyKind(end, DateTimeKind.Unspecified).ToString("O"))
+                new SqliteParameter("@end", DateTime.SpecifyKind(end.AddDays(1), DateTimeKind.Unspecified).ToString("O"))
             });
             using var reader = command.ExecuteReader();
             if (reader.HasRows)

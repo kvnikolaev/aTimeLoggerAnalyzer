@@ -1,4 +1,5 @@
-﻿using aTimeLoggerDataStorage.DTO;
+﻿using aTimeLoggerDataStorage.Common;
+using aTimeLoggerDataStorage.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace aTimeLoggerDataStorage
         bool AddBatchActivities(IEnumerable<ActivityDto> activities);
 
         IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end);
+        IEnumerable<ActivityDto> GetActivities(ActivityFilter filter);
 
         int DeleteActivity(params TRowId[] ids);
 

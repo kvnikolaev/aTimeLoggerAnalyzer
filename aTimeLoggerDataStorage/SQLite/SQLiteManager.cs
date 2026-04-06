@@ -10,6 +10,7 @@ using aTimeLoggerDataStorage.DTO;
 using aTimeLoggerDataStorage.DbEntities;
 using aTimeLoggerDataStorage.Common;
 using Microsoft.Extensions.Logging;
+using System.Xml.Linq;
 
 namespace aTimeLoggerDataStorage.SQLite
 {
@@ -89,29 +90,39 @@ namespace aTimeLoggerDataStorage.SQLite
 
         private ILogger? _logger;
 
+        public static SQLiteManager ConnectUser(string userId, ILogger? logger = null)
+        {
+            if (userId != "default") throw new NotImplementedException();
+
+            var dbName = "aDefault.db";
+            var connectionString = "Data Source=" + dbName;
+            return new SQLiteManager(connectionString, false, logger);
+        }
+
         public static SQLiteManager CreateNewInstance(string? dbName = null, ILogger? logger = null)
         {
             dbName ??= "aDefault.db";
             var connectionString = "Data Source=" + dbName;
             if (File.Exists(dbName))
                 File.Delete(dbName);
-            var result = new SQLiteManager(connectionString, logger);
+            var result = new SQLiteManager(connectionString, true, logger);
             return result;
         }
 
-        private SQLiteManager(string connectionString, ILogger? logger)
+        private SQLiteManager(string connectionString, bool createNewDb, ILogger? logger)
         {
             _logger = logger;
             _connectionString = connectionString;
-
-            using (var connection = new SqliteConnection(_connectionString))
+            if (createNewDb)
             {
-                connection.Open();
-                var command = connection.CreateCommand();
-                command.CommandText = _createScript;
-                command.ExecuteNonQuery();
+                using (var connection = new SqliteConnection(_connectionString))
+                {
+                    connection.Open();
+                    var command = connection.CreateCommand();
+                    command.CommandText = _createScript;
+                    command.ExecuteNonQuery();
+                }
             }
-
             _activitiesManager = new ActivityRepository(_connectionString);
             _categoriesManager = new CategoryRepository(_connectionString);
             _headersManager = new HeadersRepository(_connectionString);
@@ -202,7 +213,7 @@ namespace aTimeLoggerDataStorage.SQLite
             using var transaction = connection.BeginTransaction();
             try
             {
-                var activityEntities = _activitiesManager.GetActivities(begin, end, connection, transaction);
+                var activityEntities = _activitiesManager.GetActivities(begin, end, connection, transaction).ToList(); //!! почему?
                 return activityEntities.EntitiesToDto(_categoriesManager.GetCategories(connection, transaction));
             }
             catch(Exception e)
@@ -211,6 +222,11 @@ namespace aTimeLoggerDataStorage.SQLite
                 transaction.Rollback();
                 throw;
             }
+        }
+
+        public IEnumerable<ActivityDto> GetActivities(ActivityFilter filter)
+        {
+            throw new NotImplementedException();
         }
 
         public int DeleteActivity(params long[] ids)
