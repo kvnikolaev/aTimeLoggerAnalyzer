@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace aTimeLoggerDataStorage.DbEntities
 {
-    internal record ActivityEntity
+    public record ActivityEntity
     {
         public long? Id { get; init; }
         public required long CategoryId { get; init; }

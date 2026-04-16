@@ -27,10 +27,10 @@ namespace aTimeLoggerDataStorage.SQLite
         {
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
-            return AddCategory(category, connection, null);
+            return AddCategory(category, connection, connection.BeginTransaction());
         }
 
-        public long AddCategory(CategoryEntity category, DbConnection connection, DbTransaction? transaction)
+        public long AddCategory(CategoryEntity category, DbConnection connection, DbTransaction transaction)
         {
             var sqliteCon = connection as SqliteConnection; 
             var sqliteTra = transaction as SqliteTransaction;
@@ -48,10 +48,10 @@ namespace aTimeLoggerDataStorage.SQLite
         {
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
-            return GetCategories(connection, null);
+            return GetCategories(connection, connection.BeginTransaction());
         }
 
-        public IEnumerable<CategoryEntity> GetCategories(DbConnection connection, DbTransaction? transaction)
+        public IEnumerable<CategoryEntity> GetCategories(DbConnection connection, DbTransaction transaction)
         {
             var sqliteCon = connection as SqliteConnection;
             var sqliteTra = transaction as SqliteTransaction;

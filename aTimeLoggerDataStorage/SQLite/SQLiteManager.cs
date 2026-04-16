@@ -92,9 +92,15 @@ namespace aTimeLoggerDataStorage.SQLite
 
         public static SQLiteManager ConnectUser(string userId, ILogger? logger = null)
         {
-            if (userId != "default") throw new NotImplementedException();
+            string dbName;
+            switch (userId)
+            {
+                case "default": dbName = "aDefault.db"; break;
+                case "test": dbName = "aTest.db"; break;
 
-            var dbName = "aDefault.db";
+                default: throw new NotImplementedException();
+            }
+
             var connectionString = "Data Source=" + dbName;
             return new SQLiteManager(connectionString, false, logger);
         }
@@ -208,15 +214,28 @@ namespace aTimeLoggerDataStorage.SQLite
 
         public IEnumerable<ActivityDto> GetActivities(DateTime begin, DateTime end)
         {
+            var data = InnerGetActivitiesCategories(begin, end);
+            return data.activities.EntitiesToDto(data.categories);
+        }
+
+        public PeriodDataDto GetPeriodData(DateTime begin, DateTime end)
+        {
+            var data = InnerGetActivitiesCategories(begin, end);
+            return data.activities.EntitiesToPeriodDataDto(data.categories);
+        }
+
+        protected (IEnumerable<ActivityEntity> activities, IEnumerable<CategoryEntity> categories) InnerGetActivitiesCategories(DateTime begin, DateTime end)
+        {
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             try
             {
                 var activityEntities = _activitiesManager.GetActivities(begin, end, connection, transaction).ToList(); //!! почему?
-                return activityEntities.EntitiesToDto(_categoriesManager.GetCategories(connection, transaction));
+                var categoryEntities = _categoriesManager.GetCategories(connection, transaction);
+                return (activityEntities, categoryEntities);
             }
-            catch(Exception e)
+            catch (Exception e)
             {
                 _logger?.LogError(e, $"Exception while getting activities from {begin} to {end}.");
                 transaction.Rollback();

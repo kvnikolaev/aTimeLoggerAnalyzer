@@ -10,6 +10,7 @@ namespace aTimeLoggerDataStorageTests
 {
     public class SQLiteManager_IntegrationTest
     {
+        private string userName = "test";
         private string dbName = "aTest.db";
         private string testCategory = "TestCategory";
         private DateTime fixedTime = DateTime.Now;
@@ -78,12 +79,13 @@ namespace aTimeLoggerDataStorageTests
                     reader.NextResult();
                 }
             }
+            connection.Dispose();
         }
 
         [Test, Order(40)]
         public void AddingActivity_CheckingByRequest()
         {
-            var dbManager = SQLiteManager.CreateNewInstance(dbName);
+            var dbManager = SQLiteManager.ConnectUser(userName);
 
             var activityDto = new ActivityDto 
             { Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime, Begin = fixedTime.AddMinutes(-16), Description = "Test comment\n123" };
@@ -124,7 +126,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(50)]
         public void AddingActivity_CheckingByManager()
         {
-            var dbManager = SQLiteManager.CreateNewInstance(dbName);
+            var dbManager = SQLiteManager.ConnectUser(userName);
 
             var fixedTime = DateTime.Now;
             var activityDto1 = new ActivityDto
@@ -144,7 +146,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(60)]
         public void CheckingCategories_AfterAddingNewCategory()
         {
-            var dbManager = SQLiteManager.CreateNewInstance(dbName);
+            var dbManager = SQLiteManager.ConnectUser(userName);
             var categories1 = dbManager.GetCategories();
 
             var fixedTime = DateTime.Now;
@@ -163,7 +165,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(65)]
         public void AddingBatchActivities()
         {
-            var dbManager = SQLiteManager.CreateNewInstance(dbName);
+            var dbManager = SQLiteManager.ConnectUser(userName);
             ActivityDto[] acts = new[]
             {
                 new ActivityDto  {Category = testCategory, Duration = TimeSpan.FromMinutes(16), End = fixedTime.AddMinutes(-40), Begin = fixedTime.AddMinutes(-56), Description = "Batch Adding #1"},
@@ -191,7 +193,7 @@ namespace aTimeLoggerDataStorageTests
         [Test, Order(70)]
         public void DeleteActivities()
         {
-            var dbManager = SQLiteManager.CreateNewInstance(dbName);
+            var dbManager = SQLiteManager.ConnectUser(userName);
 
             var count = dbManager.DeleteActivity(1, 2, 3);
 
@@ -227,7 +229,7 @@ namespace aTimeLoggerDataStorageTests
         {
             string[] aHeaders = new[] { "Заголовок1", "Заголовок2" };
             string[] sHeaders = new[] { "Стат1", "Стат2", "Стат3" };
-            var dataManager = SQLiteManager.CreateNewInstance(dbName);
+            var dataManager = SQLiteManager.ConnectUser(userName);
 
             dataManager.SetHeaders(
                 new HeadersDto

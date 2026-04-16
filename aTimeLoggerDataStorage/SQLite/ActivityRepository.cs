@@ -72,13 +72,13 @@ namespace aTimeLoggerDataStorage.SQLite
 
             var command = new SqliteCommand(null, sqliteCon, sqliteTra);
             command.CommandText = "SELECT * FROM Activity " +
-                                  "WHERE datetime(begin) >= datetime(@begin) AND datetime(begin) <= datetime(@end) AND is_deleted != 1";
+                                  "WHERE datetime(begin) >= datetime(@begin) AND datetime(begin) <= datetime(@end) AND is_deleted != 1;";
             Trace.WriteLine(DateTime.SpecifyKind(begin, DateTimeKind.Unspecified).ToString("O"));
             Trace.WriteLine(DateTime.SpecifyKind(end, DateTimeKind.Unspecified).ToString("O"));
             command.Parameters.AddRange(new[]
             {
                 new SqliteParameter("@begin", DateTime.SpecifyKind(begin, DateTimeKind.Unspecified).ToString("O")),
-                new SqliteParameter("@end", DateTime.SpecifyKind(end.AddDays(1), DateTimeKind.Unspecified).ToString("O"))
+                new SqliteParameter("@end", DateTime.SpecifyKind(end, DateTimeKind.Unspecified).ToString("O"))
             });
             using var reader = command.ExecuteReader();
             if (reader.HasRows)

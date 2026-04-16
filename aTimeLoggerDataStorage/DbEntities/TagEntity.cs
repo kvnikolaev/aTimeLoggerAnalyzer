@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace aTimeLoggerDataStorage.DbEntities
 {
-    internal readonly record struct TagEntity
+    public readonly record struct TagEntity
     {
         public long Id { get; init; }
         public string Tag { get; init; }

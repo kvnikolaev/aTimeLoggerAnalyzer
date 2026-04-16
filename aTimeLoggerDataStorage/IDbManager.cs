@@ -10,6 +10,7 @@ namespace aTimeLoggerDataStorage
 {
     public interface IDbManager<TRowId>
     {
+        PeriodDataDto GetPeriodData(DateTime begin, DateTime end);
 
         TRowId AddActivity(ActivityDto activity);
 
