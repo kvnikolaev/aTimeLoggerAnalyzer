@@ -17,6 +17,15 @@ namespace PlotGenerator.Model
             _hashCode = day.GetDayIndex();
         }
 
+        public IEnumerable<RecordPresentation> InFilter(IEnumerable<string>? categories)
+        {
+            var result = List.AsEnumerable();
+            if (categories != null)
+                result = result.Where(x => categories.Contains(x.BaseActivity.Category));
+
+            return result;
+        }
+
         public IEnumerator<RecordPresentation> GetEnumerator()
         {
             return List.GetEnumerator();

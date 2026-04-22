@@ -1,6 +1,7 @@
 ﻿using ScottPlot;
 using aTimeLoggerDataStorage;
 using System.Collections.Generic;
+using PlotGenerator.Model;
 
 namespace PlotGenerator
 {
@@ -12,14 +13,16 @@ namespace PlotGenerator
             // подготовка Endpoint
             var api = new ChartRecordsApi(aTimeLoggerDataStorage.SQLite.SQLiteManager.ConnectUser("default"));
 
-            var begin = new DateTime(2026, 1, 1);
-            var end = new DateTime(2026, 1, 28); // chart by days, so we add 1 day
-            api.GetLineChart(begin, end.AddDays(1));
-            api.GetChartLine(begin, end.AddDays(1), new[] { "Работа", "Учеба", "Чтение", "Ванна", "Игры", "Социальная активность" });
+            var begin = new DateTime(2026, 1, 5);
+            var end = new DateTime(2026, 2, 1); // chart by days, so we add 1 day
+
             api.GetLineChart(begin, end.AddDays(1), null, true);
             api.GetLineChart(begin, end.AddDays(1), new[] { "Работа", "Учеба", "Чтение", "Ванна", "Игры", "Социальная активность" });
 
+            api.GetLineChart(begin, end.AddDays(1), new[] { "Работа"/*, "Игры" */}, GroupeBy.Week);
 
+            api.GetSingleDayPresenceLineChart(begin, null, true);
+            api.GetSingleDayPresenceLineChart(begin, new[] { "Работа", "Учеба", "Чтение", "Ванна", "Игры", "Социальная активность", "Прогулка" }); 
         }
     }
 }

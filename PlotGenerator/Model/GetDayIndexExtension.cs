@@ -14,7 +14,7 @@ namespace PlotGenerator.Model
 
         public static int GetDayIndex(this DateTime day)
         {
-            return (_baseDate - day).Days;
+            return (day - _baseDate).Days;
         }
     }
 }
