@@ -17,17 +17,26 @@ namespace PlotGenerator
     {
         private readonly IDbManager<long> _dbManager;
         private PlotConfig _config;
+        private CategoryResolver _categoryResolver;
 
         public ChartRecordsApi(IDbManager<long> dbManager)
         {
             _dbManager = dbManager;
             _config = PlotConfig.GetDefault();
+            _categoryResolver = new CategoryResolver(dbManager.GetCategories().ToArray());
         }
 
         
         #region Cash
         Dictionary<int, RecordPresentationsByDay> Cash = new Dictionary<int, RecordPresentationsByDay>();
+        string[] CategoryList;
         #endregion
+
+        public IReadOnlyCollection<string> GetCategories()
+        {
+            CategoryList = _dbManager.GetCategories().ToArray();
+            return CategoryList.AsReadOnly();
+        }
 
         public object GetLineChart(DateTime begin, DateTime end, IEnumerable<string>? categories, bool forAll = false)
         { 
@@ -35,10 +44,14 @@ namespace PlotGenerator
                 throw new ArgumentException("Empty category list");
             if (begin > end)
                 throw new InvalidOperationException("Begin should be before End.");
+            
+            var catPresentations = forAll ? _categoryResolver.Resolve(forAll: true) : _categoryResolver.Resolve(categories!).ToArray();
 
             RetrieveActivities(begin, end);
-            
-            return DrawLineChart(begin, end, forAll, categories);
+
+            _config.PlotTitle = forAll ? "All activities by day." : "Categories by day.";
+            _config.OutFileName = forAll ? "NewAll.png" : "NewByCategory.png";
+            return DrawLineChart(begin, end, catPresentations);
         }
 
         public object GetLineChart(DateTime begin, DateTime end, IEnumerable<string> categories, GroupeBy groupBy)
@@ -48,6 +61,8 @@ namespace PlotGenerator
             if (begin > end)
                 throw new InvalidOperationException("Begin should be before End.");
             if (groupBy != GroupeBy.Week) throw new ArgumentException("Unexpected groupe by parameter.");
+
+            var catPresentations = _categoryResolver.Resolve(categories!);
 
             RetrieveActivities(begin, end);
 
@@ -59,13 +74,13 @@ namespace PlotGenerator
             switch (groupBy)
             {
                 case GroupeBy.Week:
-                    coordsByCategory = CalculateCoordsGrouped(begin, end, categories!, (int)groupBy, out maxHeight); // day to day by week (across weeks)
+                    coordsByCategory = CalculateCoordsGrouped(begin, end, catPresentations, (int)groupBy, out maxHeight); // day to day by week (across weeks)
                     break;
                 default:
                     throw new ArgumentException("Unexpected groupe by parameter.");
             }
 
-            _config.PlotTitle = string.Join('+', categories!) + " day to day" + $" by {groupBy.ToString().ToLowerInvariant()}.";
+            _config.PlotTitle = string.Join('+', catPresentations.Select(x => x.CategoryName)) + " day to day" + $" by {groupBy.ToString().ToLowerInvariant()}.";
             Plot plot = PresetPlot(1, 7, maxHeight);
 
             // добавление точек
@@ -86,11 +101,13 @@ namespace PlotGenerator
             if (categories == null && forAll == false || categories != null && categories.Count() == 0)
                 throw new ArgumentException("Empty category list");
 
+            var catPresentations = forAll ? _categoryResolver.Resolve(forAll: true) : _categoryResolver.Resolve(categories!).ToArray();
+
             RetrieveActivities(date, date.AddDays(1));
 
             Dictionary<string, List<Coordinates>> coordsByCategory;
 
-            coordsByCategory =  CalculateCoordsForSingleDayPresence(date, forAll ? null : categories);
+            coordsByCategory =  CalculateCoordsForSingleDayPresence(date, catPresentations);
 
             _config.PlotTitle = "Distribution throughout the day.";
             _config.OutFileName = $"SingleDay-{date.ToString("dd.MM.yyyy")}.png";
@@ -127,15 +144,13 @@ namespace PlotGenerator
             }
         }
 
-        private object DrawLineChart(DateTime begin, DateTime end, bool forAll, IEnumerable<string>? categories)
+        private object DrawLineChart(DateTime begin, DateTime end, IEnumerable<CategoryPresentation> categories)
         {
             Dictionary<string, List<Coordinates>> coordsByCategory;
             double maxHeight;
 
-            if (forAll) coordsByCategory = CalculateCoords(begin, end, out maxHeight);
-            else coordsByCategory = CalculateCoordsByCategory(begin, end, categories!, out maxHeight);
+            coordsByCategory = CalculateCoordsByCategory(begin, end, categories, out maxHeight);
 
-            _config.PlotTitle = forAll ? "All activities by day." : "Categories by day.";
             Plot plot = PresetPlot(begin, end, maxHeight);
 
             // добавление точек
@@ -145,13 +160,14 @@ namespace PlotGenerator
                 scatter.LegendText = coords.Key;
             }
 
-            plot.SavePng(forAll ? "NewAll.png" : "NewByCategory.png", 1500, 300);
+            plot.SavePng(_config.OutFileName, 1500, 300);
 
             Cash.Clear(); //!! убрать
             return null;
         }
 
         #region Calculation methods
+        [Obsolete]
         private Dictionary<string, List<Coordinates>> CalculateCoords(DateTime begin, DateTime end, out double maxHeight)
         {
             Dictionary<string, List<Coordinates>> coords = new Dictionary<string, List<Coordinates>>();
@@ -171,7 +187,7 @@ namespace PlotGenerator
             return coords;
         }
 
-        private Dictionary<string, List<Coordinates>> CalculateCoordsByCategory(DateTime begin, DateTime end, IEnumerable<string> categories, out double maxHeight)
+        private Dictionary<string, List<Coordinates>> CalculateCoordsByCategory(DateTime begin, DateTime end, IEnumerable<CategoryPresentation> categories, out double maxHeight)
         {
             Dictionary<string, List<Coordinates>> coordsByCategory = new Dictionary<string, List<Coordinates>>();
             maxHeight = 0;
@@ -179,12 +195,12 @@ namespace PlotGenerator
             var currentDay = begin;
             while (currentDay <= end)
             {
-                foreach (var category in categories)
+                foreach (var presentation in categories)
                 {
-                    var duration = Cash[currentDay.GetDayIndex()].List.Where(x => x.BaseActivity.Category == category).Sum(x => x.BaseActivity.Duration.TotalHours);
+                    var duration = Cash[currentDay.GetDayIndex()].InFilter(presentation.SubCategories).Sum(x => x.BaseActivity.Duration.TotalHours);
 
-                    if (!coordsByCategory.ContainsKey(category)) coordsByCategory.Add(category, new List<Coordinates>());
-                    coordsByCategory[category].Add(new Coordinates { X = currentDay.ToOADate(), Y = duration });
+                    if (!coordsByCategory.ContainsKey(presentation.CategoryName)) coordsByCategory.Add(presentation.CategoryName, new List<Coordinates>());
+                    coordsByCategory[presentation.CategoryName].Add(new Coordinates { X = currentDay.ToOADate(), Y = duration });
 
                     if (maxHeight < duration) maxHeight = duration;
                 }
@@ -194,23 +210,26 @@ namespace PlotGenerator
             return coordsByCategory;
         }
 
-        private Dictionary<string, List<Coordinates>> CalculateCoordsGrouped(DateTime begin, DateTime end, IEnumerable<string> categories, int groupeRange, out double maxHeight)
+        private Dictionary<string, List<Coordinates>> CalculateCoordsGrouped(DateTime begin, DateTime end, IEnumerable<CategoryPresentation> categories, int groupeRange, out double maxHeight)
         {
             Dictionary<string, List<Coordinates>> coordsByCategory = new Dictionary<string, List<Coordinates>>();
             maxHeight = 0;
 
             int dayIndex = 1;
             var currentDay = begin;
-            string currentCategory = GetGroupedCategoryName(currentDay, end, 7);
+            string currentCategory = GetGroupedCategoryName(currentDay, end, groupeRange);
             while (currentDay < end)
             {
-                if (dayIndex > 7)
+                if (dayIndex > groupeRange)
                 {
-                    currentCategory = GetGroupedCategoryName(currentDay, end, 7);
+                    currentCategory = GetGroupedCategoryName(currentDay, end, groupeRange);
                     dayIndex = 1;
                 }
 
-                var duration = Cash[currentDay.GetDayIndex()].List.Where(x => categories.Contains(x.BaseActivity.Category)).Sum(x => x.BaseActivity.Duration.TotalHours);
+                var duration = Cash[currentDay.GetDayIndex()]
+                    .InFilter(categories.SelectMany(x => x.SubCategories))
+                    .Sum(x => x.BaseActivity.Duration.TotalHours);
+                
                 if (!coordsByCategory.ContainsKey(currentCategory)) coordsByCategory.Add(currentCategory, new List<Coordinates>());
                 coordsByCategory[currentCategory].Add(new Coordinates { X = dayIndex, Y = duration });
 
@@ -228,21 +247,26 @@ namespace PlotGenerator
             return currentCategory;
         }
 
-        private Dictionary<string, List<Coordinates>> CalculateCoordsForSingleDayPresence(DateTime date, IEnumerable<string>? categories = null)
+        private Dictionary<string, List<Coordinates>> CalculateCoordsForSingleDayPresence(DateTime date, IEnumerable<CategoryPresentation> categories)
         {
             Dictionary<string, List<Coordinates>> coordsByCategory = new Dictionary<string, List<Coordinates>>();
             // считаем координаты для дня по часам
-            var records = Cash[date.GetDayIndex()].InFilter(categories);
-            foreach (var record in records)
+            foreach (var presentation in categories)
             {
-                if (!coordsByCategory.ContainsKey(record.BaseActivity.Category)) coordsByCategory.Add(record.BaseActivity.Category, new List<Coordinates>());
-                coordsByCategory[record.BaseActivity.Category].AddRange(new[]
-                    {
+                var records = Cash[date.GetDayIndex()].InFilter(presentation.SubCategories);
+                if (records.Count() == 0) continue;
+
+                if (!coordsByCategory.ContainsKey(presentation.CategoryName)) coordsByCategory.Add(presentation.CategoryName, new List<Coordinates>());
+                foreach (var record in records)
+                {
+                    coordsByCategory[presentation.CategoryName].AddRange(new[]
+                        {
                         new Coordinates { X = record.BaseActivity.Begin.AddSeconds(-1).ToOADate(), Y = 0 },
                         new Coordinates { X = record.BaseActivity.Begin.ToOADate(), Y = 1 },
                         new Coordinates { X = record.BaseActivity.End.ToOADate(), Y = 1 },
                         new Coordinates { X = record.BaseActivity.End.AddSeconds(1).ToOADate(), Y = 0 }
                     });
+                }
             }
             _config.MaxPlotHeight = 1;
             return coordsByCategory;
